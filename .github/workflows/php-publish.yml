@@ -3,7 +3,7 @@ name: Publish PHP client
 # Manual release. The version is `Version::CLIENT_VERSION` in src/Version.php. Packagist builds the
 # release from the Git tag, so this workflow tags it, creates the GitHub release and notifies Packagist.
 #
-# Packagist has no Trusted Publishing. Its update API needs a username and token, read from repository secrets.
+# Packagist has no Trusted Publishing. Its update API needs a username and token, read from the `packagist` environment.
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +23,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: packagist
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
