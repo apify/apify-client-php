@@ -134,7 +134,7 @@ Returned by `store()->search()`. It can be iterated and counted. It has no `tota
 | Getter | Description |
 |---|---|
 | `getItems(): list<ActorStoreListItem>` | The Actors matching the query, best match first. |
-| `getLimit(): int` | The limit the API applied. With as many items, more Actors may match than were returned. With `includeInputSchema`, a limit above 10 is rejected. |
+| `getLimit(): int` | The limit the API applied. With as many items, more Actors may match than were returned. |
 
 ## Storage models
 

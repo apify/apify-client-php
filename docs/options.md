@@ -80,13 +80,13 @@ For `store()->list()` / `store()->iterate()`. The Actors come in Store order, wh
 | Field | Type | Description |
 |---|---|---|
 | `offset` | `?int` | Number of Actors to skip. |
-| `limit` | `?int` | Maximum number of Actors to return. When iterating, caps the total across all pages (the per-page size is `iterate()`'s separate `$chunkSize` argument). With `includeInputSchema`, the API rejects a limit or `$chunkSize` above 10. |
+| `limit` | `?int` | Maximum number of Actors to return. When iterating, caps the total across all pages (the per-page size is `iterate()`'s separate `$chunkSize` argument). With `includeInputSchema`, the page size must be 10 or less: the API rejects a larger `limit` of `list()`, and a larger page size of `iterate()`, which is its `$chunkSize`, or the `limit` when there is no `$chunkSize`. |
 | `category` | `?string` | Filter Actors by one or more comma-separated category IDs, such as `AI_AND_ML`. An Actor must match all of them. |
 | `username` | `?string` | Filter Actors by owner username. |
 | `pricingModel` | `?string` | Filter by pricing model (`FREE`, `PRICE_PER_DATASET_ITEM`, `PAY_PER_EVENT`). |
 | `includeUnrunnableActors` | `?bool` | Include Actors the current user cannot run. |
 | `responseFormat` | `?string` | The response format (`full`, `agent`). |
-| `includeInputSchema` | `?bool` | Include each Actor's compact input schema (only returned when its default build succeeded and defines input properties). The API then rejects a `limit` or `$chunkSize` above 10. |
+| `includeInputSchema` | `?bool` | Include each Actor's compact input schema (only returned when its default build succeeded and defines input properties). The page size must then be 10 or less, see `limit`. |
 
 Supports [`withPagination($offset, $limit)`](#manual-offset-paging-with-withpagination).
 
