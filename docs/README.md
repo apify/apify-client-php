@@ -62,7 +62,7 @@ the [resource pages](#resource-pages).
 | `webhooks(): WebhookCollectionClient` | Webhook collection | List and create webhooks. |
 | `webhookDispatch(string $id): WebhookDispatchClient` | Webhook dispatch client | Single webhook dispatch. |
 | `webhookDispatches(): WebhookDispatchCollectionClient` | Webhook dispatch collection | List webhook dispatches. |
-| `store(): StoreCollectionClient` | Store collection | Browse the public Apify Store. |
+| `store(): StoreCollectionClient` | Store collection | Browse and search the public Apify Store. |
 | `log(string $buildOrRunId): LogClient` | Log client | Log for a build or run, by ID. |
 | `me(): UserClient` | User client | The authenticated user (`users/me`). |
 | `user(string $id): UserClient` | User client | A public user profile, by ID. |

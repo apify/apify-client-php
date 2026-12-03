@@ -10,10 +10,12 @@ use Apify\Client\Internal\ResourceContext;
 use Apify\Client\Internal\TimeoutTiers;
 use Apify\Client\Model\ActorStoreListItem;
 use Apify\Client\Model\PaginationList;
+use Apify\Client\Model\StoreSearchResult;
 use Apify\Client\Options\StoreListOptions;
+use Apify\Client\Options\StoreSearchOptions;
 use Generator;
 
-/** A client for browsing the Apify Store ({@code GET /v2/store}). */
+/** A client for browsing and searching the Apify Store ({@code GET /v2/store}). */
 final class StoreCollectionClient
 {
     private ResourceContext $ctx;
@@ -25,7 +27,7 @@ final class StoreCollectionClient
     }
 
     /**
-     * Returns a single page of Store Actors matching the options.
+     * Returns a single page of Store Actors, in Store order. To find Actors by a text query, use {@see search()}.
      *
      * @return PaginationList<ActorStoreListItem>
      */
@@ -37,20 +39,14 @@ final class StoreCollectionClient
     }
 
     /**
-     * Lazily yields Store Actors matching the options. The {@code limit} option caps the total ({@code null} for all) and
+     * Lazily yields Store Actors in Store order. The {@code limit} option caps the total ({@code null} for all) and
      * {@code $chunkSize} sets the page size ({@code null} for the API's default).
-     *
-     * With {@code search}, the API ignores {@code offset} and returns one page of at most 100 Actors, so this makes
-     * one request with the {@code limit} option and ignores {@code $chunkSize}.
      *
      * @return Generator<int,ActorStoreListItem>
      */
     public function iterate(?StoreListOptions $options = null, ?int $chunkSize = null, int|float|string|null $timeoutSecs = null): Generator
     {
         $options ??= new StoreListOptions();
-        if ($options->search !== null && $options->search !== '') {
-            return $this->iterateSearchPage($options, $timeoutSecs);
-        }
         return ResourceContext::paginateOffset(
             $options->offset ?? 0,
             $options->limit,
@@ -60,12 +56,19 @@ final class StoreCollectionClient
     }
 
     /**
-     * Yields the single page of a search, which the API cannot continue with an offset.
+     * Returns the Actors that match a query best, ordered by relevance.
      *
-     * @return Generator<int,ActorStoreListItem>
+     * The API answers a search with one page of at most 100 Actors. There is no next page, and it does not report
+     * how many Actors match in total. A result holding as many Actors as {@see StoreSearchResult::getLimit()} can
+     * therefore be cut off, so narrow the search with a more specific query or with the filters. A search cannot
+     * be iterated. To go through the whole Store, use {@see iterate()}.
      */
-    private function iterateSearchPage(StoreListOptions $options, int|float|string|null $timeoutSecs): Generator
+    public function search(StoreSearchOptions $options, int|float|string|null $timeoutSecs = null): StoreSearchResult
     {
-        yield from $this->list($options->withPagination(null, $options->limit), $timeoutSecs)->getItems();
+        $params = new QueryParams();
+        $options->appendTo($params);
+        return StoreSearchResult::fromPage(
+            $this->ctx->getResourceRequired('', $params, $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_MEDIUM)),
+        );
     }
 }

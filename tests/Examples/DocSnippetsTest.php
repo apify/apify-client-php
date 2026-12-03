@@ -86,6 +86,7 @@ final class DocSnippetsTest extends TestCase
             'Apify\Client\Options\ListOptions',
             'Apify\Client\Options\StorageListOptions',
             'Apify\Client\Options\StoreListOptions',
+            'Apify\Client\Options\StoreSearchOptions',
             'Apify\Client\Options\RunListOptions',
             'Apify\Client\Options\DatasetListItemsOptions',
             'Apify\Client\Options\DatasetDownloadOptions',
