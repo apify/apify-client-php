@@ -17,7 +17,7 @@ The offset-based options classes — `ListOptions`, `ActorListOptions`, `Storage
 
 It returns a copy of the options with the given `offset` and `limit`, preserving every other field.
 The `iterate()` helpers use it internally to request successive pages, but you can also call it to
-page manually through `list()` results, for example the Apify Store:
+page manually through `list()` results, for example Apify Store:
 
 ```php
 $options = new StoreListOptions(category: 'AI_AND_ML');
@@ -80,13 +80,13 @@ For `store()->list()` / `store()->iterate()`. The Actors come in Store order, wh
 | Field | Type | Description |
 |---|---|---|
 | `offset` | `?int` | Number of Actors to skip. |
-| `limit` | `?int` | Maximum number of Actors to return. When iterating, caps the total across all pages (the per-page size is `iterate()`'s separate `$chunkSize` argument). |
+| `limit` | `?int` | Maximum number of Actors to return. When iterating, caps the total across all pages (the per-page size is `iterate()`'s separate `$chunkSize` argument). With `includeInputSchema`, the API rejects a limit or `$chunkSize` above 10. |
 | `category` | `?string` | Filter Actors by one or more comma-separated category IDs, such as `AI_AND_ML`. An Actor must match all of them. |
 | `username` | `?string` | Filter Actors by owner username. |
 | `pricingModel` | `?string` | Filter by pricing model (`FREE`, `PRICE_PER_DATASET_ITEM`, `PAY_PER_EVENT`). |
 | `includeUnrunnableActors` | `?bool` | Include Actors the current user cannot run. |
 | `responseFormat` | `?string` | The response format (`full`, `agent`). |
-| `includeInputSchema` | `?bool` | Include each Actor's compact input schema (only returned when its default build succeeded and defines input properties). |
+| `includeInputSchema` | `?bool` | Include each Actor's compact input schema (only returned when its default build succeeded and defines input properties). The API then rejects a `limit` or `$chunkSize` above 10. |
 
 Supports [`withPagination($offset, $limit)`](#manual-offset-paging-with-withpagination).
 
@@ -95,7 +95,7 @@ For `store()->search()`. The API answers a search with one page, so there is no 
 | Field | Type | Description |
 |---|---|---|
 | `search` | `string` | Required. Text to search for. It cannot be empty. |
-| `limit` | `?int` | Maximum number of Actors to return, positive. The default and the maximum is 100, and the API reduces a larger value to 100. With `includeInputSchema`, the default and the maximum are 10. |
+| `limit` | `?int` | Maximum number of Actors to return, positive. The default and the maximum are 100, and the API reduces a larger value to 100. With `includeInputSchema`, the default and the maximum are 10, and the API rejects a larger value. |
 | `category` | `?string` | Filter Actors by one or more comma-separated category IDs, such as `AI_AND_ML`. An Actor must match all of them. |
 | `username` | `?string` | Filter Actors by owner username. |
 | `pricingModel` | `?string` | Filter by pricing model (`FREE`, `PRICE_PER_DATASET_ITEM`, `PAY_PER_EVENT`). |

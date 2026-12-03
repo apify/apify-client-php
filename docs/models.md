@@ -121,7 +121,7 @@ The `uiState` field in `toArray()` is `null` after an API update changes the cro
 Private account details (plan, email, etc.) are available via `toArray()` for `me()` and for a user ID fetched with a token of that account. A proxy password gets only `plan.availableProxyGroups`, `effectivePlatformFeatures` and `isPaying`, so the ID and username are `null`.
 
 ### `ActorStoreListItem`
-Returned when listing, iterating or searching the Apify Store.
+Returned when listing, iterating, or searching Apify Store.
 | Getter | Description |
 |---|---|
 | `getId(): ?string` | The Actor ID. |
@@ -134,7 +134,7 @@ Returned by `store()->search()`. It can be iterated and counted. It has no `tota
 | Getter | Description |
 |---|---|
 | `getItems(): list<ActorStoreListItem>` | The Actors matching the query, best match first. |
-| `getLimit(): int` | The limit the API applied. With as many items, more Actors may match than were returned. |
+| `getLimit(): int` | The limit the API applied. With as many items, more Actors may match than were returned. With `includeInputSchema`, a limit above 10 is rejected. |
 
 ## Storage models
 

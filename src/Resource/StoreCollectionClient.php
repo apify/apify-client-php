@@ -15,7 +15,7 @@ use Apify\Client\Options\StoreListOptions;
 use Apify\Client\Options\StoreSearchOptions;
 use Generator;
 
-/** A client for browsing and searching the Apify Store ({@code GET /v2/store}). */
+/** A client for browsing and searching Apify Store ({@code GET /v2/store}). */
 final class StoreCollectionClient
 {
     private ResourceContext $ctx;

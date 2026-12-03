@@ -9,7 +9,7 @@ use Apify\Client\Internal\StoreFilters;
 use InvalidArgumentException;
 
 /**
- * Options for searching the Apify Store ({@code GET /v2/store} with {@code search}). The API answers a search
+ * Options for searching Apify Store ({@code GET /v2/store} with {@code search}). The API answers a search
  * with one page of at most 100 Actors, so there is no {@code offset}. To go through the whole Store, use
  * {@see StoreListOptions}.
  */
@@ -20,7 +20,8 @@ final class StoreSearchOptions
         public readonly string $search,
         /**
          * The maximum number of Actors. It defaults to 100, which is also the most the API returns: it reduces a
-         * larger value to 100. With {@code includeInputSchema}, the default and the maximum are 10.
+         * larger value to 100. With {@code includeInputSchema}, the default and the maximum are 10, and the API
+         * rejects a larger value.
          */
         public readonly ?int $limit = null,
         /** Filter Actors by one or more comma-separated category IDs, such as {@code AI_AND_ML}. An Actor must match all of them. */

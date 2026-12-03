@@ -48,7 +48,7 @@ final class StoreSearchResult implements IteratorAggregate, Countable
 
     /**
      * The maximum number of Actors the API allowed in this result: the requested limit, or the API's maximum when
-     * none or a larger one was requested. When the result holds that many Actors, more may match the query than
+     * none or a larger one was requested (with {@code includeInputSchema}, a limit above 10 is rejected). When the result holds that many Actors, more may match the query than
      * were returned, so narrow the search with a more specific query or with the filters.
      */
     public function getLimit(): int

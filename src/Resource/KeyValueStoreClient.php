@@ -234,10 +234,13 @@ final class KeyValueStoreClient
     }
 
     /**
-     * Builds a public URL for listing the keys, with the filters of {@code $options}. As for
-     * {@see getRecordPublicUrl()}, the URL of a private store is signed, unless the options carry a signature.
-     * {@code $expiresInSecs} limits the validity of a signed URL. {@code $timeoutSecs} is for the request that
-     * fetches the store (default: the {@code long} tier).
+     * Builds a public URL for listing the keys. As for {@see getRecordPublicUrl()}, the URL of a private store
+     * is signed, unless the options carry a signature. {@code $expiresInSecs} limits the validity of a signed URL.
+     * {@code $timeoutSecs} is for the request that fetches the store (default: the {@code long} tier).
+     *
+     * The signature grants access to the list of all keys of the store until it expires. The options are added to
+     * the URL as plain query parameters that the signature does not cover, so they only set the default shape of
+     * the response. Anyone holding the URL can change or remove them.
      *
      * @throws InvalidArgumentException if {@code $expiresInSecs} is zero or negative
      */

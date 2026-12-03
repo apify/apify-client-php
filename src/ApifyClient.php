@@ -287,7 +287,7 @@ final class ApifyClient
         return new WebhookDispatchClient($this->http, $this->baseUrl, $id);
     }
 
-    /** A client for the Apify Store. */
+    /** A client for Apify Store. */
     public function store(): StoreCollectionClient
     {
         return new StoreCollectionClient($this->http, $this->baseUrl);
