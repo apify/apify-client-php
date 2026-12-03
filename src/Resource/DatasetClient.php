@@ -195,9 +195,9 @@ final class DatasetClient
      * {@code $format} defaults to {@code json}. {@code $timeoutSecs} is for the request that fetches the
      * dataset (default: the {@code long} tier).
      *
-     * The signature grants read access to all items of the dataset for as long as the URL is valid. The options are added to
-     * the URL as plain query parameters that the signature does not cover, so they only set the default shape of
-     * the response. Anyone holding the URL can change or remove them.
+     * The signature grants read access to all items of the dataset for as long as the URL is valid. The options
+     * are added to the URL as plain query parameters that the signature does not cover, so they only set the
+     * default shape of the response. Anyone holding the URL can change or remove them.
      *
      * @throws InvalidArgumentException if {@code $expiresInSecs} is zero or negative
      */

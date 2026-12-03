@@ -18,9 +18,9 @@ final class StoreListOptions
         public readonly ?int $offset = null,
         /**
          * The maximum number of Actors. When iterating, it caps the total over all pages, not the page size
-         * ({@code chunkSize}). With {@code includeInputSchema}, the page size must be 10 or less: the API rejects
-         * a larger {@code limit} of {@code list()}, and a larger page size of {@code iterate()}, which is its
-         * {@code chunkSize}, or the {@code limit} when there is no {@code chunkSize}.
+         * ({@code chunkSize}). With {@code includeInputSchema}, each request may ask for at most 10 Actors: the
+         * {@code limit} of {@code list()}, and for {@code iterate()} the smaller of {@code limit} and
+         * {@code chunkSize}. The API rejects a larger page size.
          */
         public readonly ?int $limit = null,
         /** Filter Actors by one or more comma-separated category IDs, such as {@code AI_AND_ML}. An Actor must match all of them. */

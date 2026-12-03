@@ -80,7 +80,7 @@ For `store()->list()` / `store()->iterate()`. The Actors come in Store order, wh
 | Field | Type | Description |
 |---|---|---|
 | `offset` | `?int` | Number of Actors to skip. |
-| `limit` | `?int` | Maximum number of Actors to return. When iterating, caps the total across all pages (the per-page size is `iterate()`'s separate `$chunkSize` argument). With `includeInputSchema`, the page size must be 10 or less: the API rejects a larger `limit` of `list()`, and a larger page size of `iterate()`, which is its `$chunkSize`, or the `limit` when there is no `$chunkSize`. |
+| `limit` | `?int` | Maximum number of Actors to return. When iterating, caps the total across all pages (the per-page size is `iterate()`'s separate `$chunkSize` argument). With `includeInputSchema`, each request may ask for at most 10 Actors: the `limit` of `list()`, and for `iterate()` the smaller of `limit` and `$chunkSize`. The API rejects a larger page size. |
 | `category` | `?string` | Filter Actors by one or more comma-separated category IDs, such as `AI_AND_ML`. An Actor must match all of them. |
 | `username` | `?string` | Filter Actors by owner username. |
 | `pricingModel` | `?string` | Filter by pricing model (`FREE`, `PRICE_PER_DATASET_ITEM`, `PAY_PER_EVENT`). |
