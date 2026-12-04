@@ -2,7 +2,7 @@
 
 ## 0.15.1
 
-- Synced with Apify OpenAPI spec `v2-2026-12-04T092717Z`: the published specification is unchanged in content, the new version only reflects a documentation-rendering change that leaves the `ErrorType` enum in place. No change to the public interface.
+- Synced with Apify OpenAPI spec `v2-2026-12-04T092717Z`. No public interface changes.
 
 ## 0.15.0
 
