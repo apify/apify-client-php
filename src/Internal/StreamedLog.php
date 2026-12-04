@@ -181,7 +181,7 @@ final class StreamedLog
      * reopened, since the failure is not a cut. Otherwise the stream is reopened, which replays the log, so the
      * unfinished line is dropped and the messages redirected so far are skipped.
      *
-     * @return self::OUTCOME_*
+     * @return self::OUTCOME_BROKE_OFF
      *
      * @throws RuntimeException if the stream is not to be reopened
      */
