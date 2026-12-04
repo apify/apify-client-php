@@ -57,7 +57,7 @@ final class LogRedirectionTest extends TestCase
             '2024-05-01T10:00:02.000Z bye',
         ], $sink->messages);
         $paths = self::paths($transport);
-        self::assertSame('/acts/a1/runs', explode('?', $paths[0])[0]);
+        self::assertSame('/actors/a1/runs', explode('?', $paths[0])[0]);
         self::assertSame('/actor-runs/r1/log?stream=1&raw=1', $paths[1]);
         self::assertStringStartsWith('/actor-runs/r1?waitForFinish=', $paths[2]);
         self::assertCount(3, $paths);
@@ -104,7 +104,7 @@ final class LogRedirectionTest extends TestCase
         self::assertSame('SUCCEEDED', $run->getStatus());
         $paths = self::paths($transport);
         self::assertSame('/actor-runs/r1', $paths[1]);
-        self::assertSame('/acts/a1', $paths[2]);
+        self::assertSame('/actors/a1', $paths[2]);
         self::assertSame('/actor-runs/r1/log?stream=1&raw=1', $paths[3]);
         self::assertSame('/actor-runs/r1', $paths[4]);
         self::assertSame('/actor-runs/r1/log?raw=1', $paths[5]);
@@ -194,7 +194,7 @@ final class LogRedirectionTest extends TestCase
 
     public function testAMessageThatEndsInTheMiddleOfAChunkIsJoinedWithItsRest(): void
     {
-        $chunks = ["2024-05-01T10:00:00.000Z fir", "st\n2024-05-01T10:00:01.000Z second"];
+        $chunks = ['2024-05-01T10:00:00.000Z fir', "st\n2024-05-01T10:00:01.000Z second"];
         $transport = (new MockTransport())->queueRawResponse(new Response(200, [], new ScriptedStream($chunks)));
         $sink = new MessageCollector();
 
