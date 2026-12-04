@@ -160,15 +160,12 @@ foreach ($client->store()->iterate(new StoreListOptions(), 10) as $item) {
 ## Run an Actor with log redirection
 
 ```php
-// Start the run without waiting for it to finish.
-$run = $client->actor('apify/hello-world')->start();
+// call() redirects the log of the run while it waits. Without the `log` argument, the messages go to the
+// standard error stream, behind "{Actor name} runId:{run ID} -> ". A callable receives each message
+// instead, and `false` turns the redirection off.
+$run = $client->actor('apify/hello-world')->call(null, null, 120, log: static function (string $message): void {
+    echo 'Actor log: ' . $message . PHP_EOL;
+});
 
-// Open a live streaming connection to the run's log (the `stream=1` endpoint) and redirect it
-// to stdout as the run produces it. The server keeps the connection open and emits log lines
-// in real time; the stream ends once the run finishes, so reading it to EOF also waits for
-// the run to complete.
-$stream = $client->run((string) $run->getId())->getStreamedLog();
-while (!$stream->eof()) {
-    echo $stream->read(8192);
-}
+echo 'Run status: ' . $run->getStatus() . PHP_EOL;
 ```

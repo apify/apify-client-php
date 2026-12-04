@@ -30,7 +30,7 @@ foreach ($client->tasks()->iterate(new ListOptions(), 50) as $t) {
   tasks and an account 100. If a condition fails, nothing changes.
 - `start(mixed $input = null, ?TaskStartOptions $options = null): ActorRun`: `$options->waitForResources` is as
   for [`ActorClient::start()`](actors.md).
-- `call(mixed $input = null, ?TaskStartOptions $options = null, ?int $waitSecs = null, int|float|string|null $timeoutSecs = null): ActorRun`
+- `call(mixed $input = null, ?TaskStartOptions $options = null, ?int $waitSecs = null, int|float|string|null $timeoutSecs = null, callable|false|null $log = null): ActorRun`: start and wait. `$log` is where the log of the run goes while the call waits: by default each message goes to the standard error stream, behind `{Actor name} runId:{run ID} -> `. Pass a callable that takes the message, or `false` for no redirection. A failure to redirect prints a warning and the call waits without it. See [`RunClient::redirectLog()`](runs.md).
 - `getInput(): mixed` (throws if the task does not exist), `updateInput(mixed $input): mixed`
 - `lastRun(?LastRunOptions $options = null): RunClient`
 - `runs(): RunCollectionClient`

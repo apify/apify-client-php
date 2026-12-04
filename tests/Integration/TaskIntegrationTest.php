@@ -103,7 +103,7 @@ final class TaskIntegrationTest extends IntegrationTestCase
         $task = $client->tasks()->create(self::taskDef(self::uniqueName('task-last')));
         try {
             $tc = $client->task((string) $task->getId());
-            $run = $tc->call(null, null, 120);
+            $run = $tc->call(null, null, 120, log: false);
             self::assertSame('SUCCEEDED', $run->getStatus());
 
             $lastRun = $tc->lastRun()->get();

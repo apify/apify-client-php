@@ -46,7 +46,7 @@ final class ActorRunIntegrationTest extends IntegrationTestCase
         // Ensure at least one run exists for this account, then iterate with a small total cap and a
         // page size that forces multi-page paging. Runs are shared account state, so the test asserts
         // the cap and shape rather than an exact set, keeping it parallel-safe.
-        $client->actor('apify/hello-world')->call(null, null, 120);
+        $client->actor('apify/hello-world')->call(null, null, 120, log: false);
         $count = 0;
         foreach ($client->runs()->iterate(new ListOptions(limit: 3), new RunListOptions(), 2) as $run) {
             self::assertNotNull($run->getId());
@@ -57,10 +57,33 @@ final class ActorRunIntegrationTest extends IntegrationTestCase
         self::assertLessThanOrEqual(3, $count, 'the total-item cap (limit) must bound iteration');
     }
 
+    public function testCallRedirectsTheLogOfTheRun(): void
+    {
+        $client = $this->requireClient();
+        $messages = [];
+
+        $run = $client->actor('apify/hello-world')->call(null, null, 120, log: static function (string $message) use (&$messages): void {
+            $messages[] = $message;
+        });
+
+        self::assertSame('SUCCEEDED', $run->getStatus());
+        self::assertNotSame([], $messages, 'the log of the run is redirected');
+        foreach ($messages as $message) {
+            self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z /', $message);
+        }
+
+        // The log of a finished run is redirected in full too.
+        $again = [];
+        $client->run((string) $run->getId())->redirectLog(static function (string $message) use (&$again): void {
+            $again[] = $message;
+        });
+        self::assertNotSame([], $again);
+    }
+
     public function testRunActorAndReadOutputs(): void
     {
         $client = $this->requireClient();
-        $run = $client->actor('apify/hello-world')->call(null, null, 120);
+        $run = $client->actor('apify/hello-world')->call(null, null, 120, log: false);
         self::assertSame('SUCCEEDED', $run->getStatus());
 
         self::assertNotNull($client->run((string) $run->getId())->get());
@@ -76,7 +99,7 @@ final class ActorRunIntegrationTest extends IntegrationTestCase
     public function testUpdateRunStatusMessage(): void
     {
         $client = $this->requireClient();
-        $run = $client->actor('apify/hello-world')->call(null, null, 120);
+        $run = $client->actor('apify/hello-world')->call(null, null, 120, log: false);
         $runClient = $client->run((string) $run->getId());
 
         $updated = $runClient->update(['statusMessage' => 'Updated by the PHP client test', 'isStatusMessageTerminal' => true]);
@@ -88,7 +111,7 @@ final class ActorRunIntegrationTest extends IntegrationTestCase
     public function testReadRunStoragesAndLogById(): void
     {
         $client = $this->requireClient();
-        $run = $client->actor('apify/hello-world')->call(null, null, 120);
+        $run = $client->actor('apify/hello-world')->call(null, null, 120, log: false);
         $runClient = $client->run((string) $run->getId());
 
         $dataset = $runClient->dataset()->get();
@@ -112,7 +135,7 @@ final class ActorRunIntegrationTest extends IntegrationTestCase
     public function testIterateDatasetItemsOfAFinishedRunYieldsEveryItem(): void
     {
         $client = $this->requireClient();
-        $run = $client->actor('apify/hello-world')->call(null, null, 120);
+        $run = $client->actor('apify/hello-world')->call(null, null, 120, log: false);
         self::assertSame('SUCCEEDED', $run->getStatus());
         $runClient = $client->run((string) $run->getId());
 
@@ -303,7 +326,7 @@ final class ActorRunIntegrationTest extends IntegrationTestCase
     public function testRunUrlFieldsAreNormalized(): void
     {
         $client = $this->requireClient();
-        $run = $client->actor('apify/hello-world')->call(null, null, 120);
+        $run = $client->actor('apify/hello-world')->call(null, null, 120, log: false);
 
         foreach (['consoleUrl', 'containerUrl'] as $field) {
             $url = $run->get($field);
@@ -316,7 +339,7 @@ final class ActorRunIntegrationTest extends IntegrationTestCase
     public function testLastRunAccess(): void
     {
         $client = $this->requireClient();
-        $client->actor('apify/hello-world')->call(null, null, 120);
+        $client->actor('apify/hello-world')->call(null, null, 120, log: false);
 
         $lastRun = $client->actor('apify/hello-world')->lastRun(new LastRunOptions(status: 'SUCCEEDED'))->get();
         self::assertNotNull($lastRun);

@@ -35,7 +35,7 @@ Addressed by ID or `username~name` (a `username/name` is accepted too).
 - `update(mixed $newFields): Actor`
 - `delete(): void`
 - `start(mixed $input = null, ?ActorStartOptions $options = null): ActorRun`: start and return immediately.
-- `call(mixed $input = null, ?ActorStartOptions $options = null, ?int $waitSecs = null, int|float|string|null $timeoutSecs = null): ActorRun`: start and wait. `$timeoutSecs` is the timeout of the start request and of every poll (default `'noTimeout'`).
+- `call(mixed $input = null, ?ActorStartOptions $options = null, ?int $waitSecs = null, int|float|string|null $timeoutSecs = null, callable|false|null $log = null): ActorRun`: start and wait. `$timeoutSecs` is the timeout of the start request and of every poll (default `'noTimeout'`). `$log` is where the log of the run goes while the call waits: by default each message goes to the standard error stream, behind `{Actor name} runId:{run ID} -> `. Pass a callable that takes the message, or `false` for no redirection. A failure to redirect prints a warning and the call waits without it. See [`RunClient::redirectLog()`](runs.md).
 - `validateInput(mixed $input = null, ?ValidateInputOptions $options = null): bool`
 
 `$input` is a JSON-serializable array, or a `string` sent as it is. Set `$options->contentType` for a string, for

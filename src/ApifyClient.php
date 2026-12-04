@@ -106,7 +106,10 @@ final class ApifyClient
      * @param array<string,string>     $headers                      headers sent with every request, for example an
      *                                                               integration marker; they replace the built-in
      *                                                               {@code User-Agent} and token headers, and a header
-     *                                                               a call sets for itself replaces them
+     *                                                               a call sets for itself replaces them. A
+     *                                                               {@code Authorization} header is sent as
+     *                                                               {@code X-Apify-Authorization} to an Actor server,
+     *                                                               so the Actor never receives it
      */
     public function __construct(
         ?string $token = null,

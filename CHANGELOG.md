@@ -11,6 +11,9 @@
 - Added the `headers` argument of `ApifyClient`, which sends headers with every request (apify/apify-client-js#1058).
 - Added `keyValueStore()->streamRecord()`, which reads a record as a stream, and the `$timeoutSecs` argument of `task()->publish()` and `unpublish()`.
 - `streamRecord()`, `dataset()->streamItems()`, and `log()->stream()` take `$timeoutSecs` and retry opening the stream like any request.
+- `call()` of an Actor and of a task redirects the log of the run to the standard error stream by default, behind `{Actor name} runId:{run ID} -> `, as the reference client does. The new `$log` argument takes a callable that receives each message, or `false` to turn it off. A failure to redirect prints a warning and the call waits without the redirection. A stream that is cut off is reopened and the redirection resumes after the last message.
+- Added `run()->redirectLog()`, the redirection that `call()` uses, with a `$since` argument. `run()->getStreamedLog()` takes `$timeoutSecs`.
+- **Breaking:** `log()->stream()` returns `null` if the log does not exist, for a client with an ID. A client without an ID still throws on a 404.
 - A client-wide `Authorization` header is sent as `X-Apify-Authorization` to an Actor server, so the Actor never receives it.
 - Corrected the description of `includeUnrunnableActors` and documented the constructor arguments, the transport contract, and the other public methods that the docs missed.
 - Raised PHPStan to level 9 and added an integration test for `user($id)->get()`.

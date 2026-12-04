@@ -59,7 +59,8 @@ final class HttpClientCore
         private ?HttpCompressorInterface $compressor = null,
         /**
          * Sent with every request. They replace the {@code User-Agent} and the token header, and the headers a call
-         * sets for itself replace them.
+         * sets for itself replace them. An {@code Authorization} header goes in the header that carries the token of
+         * the request, which is {@code X-Apify-Authorization} for an Actor server.
          *
          * @var array<string,string>
          */

@@ -88,7 +88,7 @@ A call that asks the API to hold its response with `waitForFinish` (`RunClient::
 `ActorClient::defaultBuild()`, and the `waitForFinish` option of `ActorClient::start()`, `build()` and
 `TaskClient::start()`) gets that hold on top of its tier, for at most 60 seconds.
 
-Every request method also takes a trailing `$timeoutSecs` that overrides the tier for that call: seconds, a
+Every request method also takes a `$timeoutSecs` (the last argument, except that `call()` of an Actor or a task takes `$log` after it) that overrides the tier for that call: seconds, a
 tier name (`'short'`, `'medium'`, `'long'`), or `'noTimeout'`:
 
 ```php

@@ -414,21 +414,36 @@ final class ResourceContext
      * retried. A failure after the body has started is not. An error status is thrown as the matching
      * {@see ApifyApiException}, with the error body read into it.
      */
-    public function streamRaw(string $subPath, QueryParams $params, ?float $timeoutSecs = null): StreamInterface
+    public function streamRaw(string $subPath, QueryParams $params, float $timeoutSecs): StreamInterface
     {
         return $this->streamRawResponse($subPath, $params, $timeoutSecs)->getBody();
     }
 
     /**
+     * Like {@see streamRaw()}, but returns {@code null} if the resource is not found (see {@see getRaw()}).
+     */
+    public function streamRawOrNull(string $subPath, QueryParams $params, float $timeoutSecs): ?StreamInterface
+    {
+        try {
+            return $this->streamRaw($subPath, $params, $timeoutSecs);
+        } catch (ApifyApiException $e) {
+            if (HttpClientCore::isNotFound($e) && $this->swallowsNotFound($subPath)) {
+                return null;
+            }
+            throw $e;
+        }
+    }
+
+    /**
      * Like {@see streamRaw()}, but returns the whole response, for its headers.
      */
-    public function streamRawResponse(string $subPath, QueryParams $params, ?float $timeoutSecs = null): ResponseInterface
+    public function streamRawResponse(string $subPath, QueryParams $params, float $timeoutSecs): ResponseInterface
     {
         $url = $this->mergedParams($params)->applyToUrl($this->subUrl($subPath));
         return $this->http->call(
             'GET',
             $url,
-            timeoutSecs: $this->effectiveTimeout($timeoutSecs),
+            timeoutSecs: $timeoutSecs,
             policy: new RequestPolicy(stream: true)
         );
     }
