@@ -2,7 +2,7 @@
 
 ## 0.15.0
 
-- Synced with Apify OpenAPI spec `v2-2026-12-02T102104Z`: the API dropped the Store `allowsAgenticUsers` filter.
+- Synced with Apify OpenAPI spec `v2-2026-12-03T122505Z`: the API dropped the Store `allowsAgenticUsers` filter. The latest spec change only fixes error examples.
 - **Breaking:** `StoreListOptions` loses `search`, `sortBy`, and `allowsAgenticUsers`. `store()->list()` and `iterate()` browse the Store in Store order.
 - Added `store()->search()` with `StoreSearchOptions` and `StoreSearchResult`. It returns the Actors that match a query best as one page of at most 100, since the API ignores `offset` for a search. It rejects an empty query and a limit that is not positive.
 - `versions()->create()` and `version()->update()` use the `long` timeout tier by default, since a version can carry its source files.
