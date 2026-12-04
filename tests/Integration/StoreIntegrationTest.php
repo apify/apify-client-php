@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Apify\Client\Tests\Integration;
 
 use Apify\Client\Options\StoreListOptions;
+use Apify\Client\Options\StoreSearchOptions;
 
 final class StoreIntegrationTest extends IntegrationTestCase
 {
@@ -18,14 +19,78 @@ final class StoreIntegrationTest extends IntegrationTestCase
     public function testListStoreWithInputSchema(): void
     {
         $client = $this->requireClient();
-        $withSchema = $client->store()->list(new StoreListOptions(search: 'website content crawler', limit: 10, includeInputSchema: true));
+        $withSchema = $client->store()->list(new StoreListOptions(limit: 10, includeInputSchema: true));
         self::assertNotEmpty($withSchema->getItems());
-        $withoutSchema = $client->store()->list(new StoreListOptions(search: 'website content crawler', limit: 10));
+        $withoutSchema = $client->store()->list(new StoreListOptions(limit: 10));
         foreach ($withoutSchema->getItems() as $item) {
             self::assertNull($item->get('inputSchema'), 'the input schema is only returned on request');
         }
         $schemas = array_filter(
             array_map(static fn ($item) => $item->get('inputSchema'), $withSchema->getItems()),
+            static fn ($schema) => $schema !== null,
+        );
+        self::assertNotEmpty($schemas, 'at least one Store Actor carries its input schema');
+    }
+
+    public function testListStoreFiltersByUsername(): void
+    {
+        $client = $this->requireClient();
+        $page = $client->store()->list(new StoreListOptions(limit: 10, username: 'apify'));
+        self::assertNotEmpty($page->getItems());
+        foreach ($page->getItems() as $item) {
+            self::assertSame('apify', $item->getUsername());
+        }
+    }
+
+    public function testSearchReturnsTheBestMatchesAsOnePage(): void
+    {
+        $client = $this->requireClient();
+        $result = $client->store()->search(new StoreSearchOptions('web scraper', limit: 5));
+        // The public Store holds many scrapers, so the page is full.
+        self::assertCount(5, $result);
+        self::assertSame(5, $result->getLimit());
+        foreach ($result->getItems() as $item) {
+            self::assertNotEmpty($item->getId());
+            self::assertNotEmpty($item->getName());
+            self::assertNotEmpty($item->getUsername());
+        }
+    }
+
+    public function testSearchReturnsAtMostOneHundredActorsWhateverTheLimit(): void
+    {
+        $client = $this->requireClient();
+        $default = $client->store()->search(new StoreSearchOptions('scraper'));
+        $large = $client->store()->search(new StoreSearchOptions('scraper', limit: 1000));
+        self::assertSame(100, $default->getLimit());
+        self::assertCount(100, $default);
+        self::assertSame(100, $large->getLimit());
+        self::assertCount(100, $large);
+    }
+
+    public function testSearchReturnsNothingForAQueryThatMatchesNoActor(): void
+    {
+        $client = $this->requireClient();
+        $result = $client->store()->search(new StoreSearchOptions('qzxjvkwpqzxjvkwp'));
+        self::assertSame([], $result->getItems());
+    }
+
+    public function testSearchFiltersByUsername(): void
+    {
+        $client = $this->requireClient();
+        $result = $client->store()->search(new StoreSearchOptions('scraper', limit: 10, username: 'apify'));
+        self::assertNotEmpty($result->getItems());
+        foreach ($result->getItems() as $item) {
+            self::assertSame('apify', $item->getUsername());
+        }
+    }
+
+    public function testSearchWithInputSchema(): void
+    {
+        $client = $this->requireClient();
+        $result = $client->store()->search(new StoreSearchOptions('website content crawler', limit: 10, includeInputSchema: true));
+        self::assertNotEmpty($result->getItems());
+        $schemas = array_filter(
+            array_map(static fn ($item) => $item->get('inputSchema'), $result->getItems()),
             static fn ($schema) => $schema !== null,
         );
         self::assertNotEmpty($schemas, 'at least one Store Actor carries its input schema');

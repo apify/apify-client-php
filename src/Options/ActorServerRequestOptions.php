@@ -57,7 +57,11 @@ final class ActorServerRequestOptions
     ) {
     }
 
-    /** The HTTP method in upper case. */
+    /**
+     * The HTTP method in upper case.
+     *
+     * @internal
+     */
     public function methodOrDefault(): string
     {
         return $this->method === null || $this->method === '' ? self::DEFAULT_METHOD : strtoupper($this->method);
@@ -86,7 +90,10 @@ final class ActorServerRequestOptions
         }
     }
 
-    /** @param list<mixed> $values */
+    /**
+     * @param list<mixed> $values
+     * @phpstan-assert-if-true list<scalar> $values
+     */
     private static function isScalarList(array $values): bool
     {
         foreach ($values as $value) {

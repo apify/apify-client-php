@@ -51,4 +51,17 @@ final class TaskPublishUnpublishTest extends TestCase
         self::assertStringContainsString('/actor-tasks/task1', (string) $request->getUri());
         self::assertSame(['isPublic' => false], Json::decode(MockTransport::readBody($request)));
     }
+
+    public function testPublishAndUnpublishUseTheGivenTimeout(): void
+    {
+        $transport = (new MockTransport())
+            ->queueResponse(200, Json::encode(['data' => ['id' => 'task1']]))
+            ->queueResponse(200, Json::encode(['data' => ['id' => 'task1']]));
+        $task = $this->client($transport)->task('task1');
+
+        $task->publish(7);
+        $task->unpublish(9);
+
+        self::assertSame([7.0, 9.0], $transport->timeouts);
+    }
 }

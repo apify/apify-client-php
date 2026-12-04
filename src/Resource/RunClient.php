@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Apify\Client\Resource;
 
 use Apify\Client\ApifyClient;
+use Apify\Client\Exception\ApifyClientException;
 use Apify\Client\Internal\DatasetItemsPage;
 use Apify\Client\Internal\HttpClientCore;
 use Apify\Client\Internal\Json;
 use Apify\Client\Internal\QueryParams;
 use Apify\Client\Internal\ResourceContext;
+use Apify\Client\Internal\StderrLogSink;
+use Apify\Client\Internal\StreamedLog;
 use Apify\Client\Internal\TimeoutTiers;
 use Apify\Client\Model\ActorRun;
 use Apify\Client\Options\DatasetListItemsOptions;
@@ -19,6 +22,7 @@ use Apify\Client\Options\MetamorphOptions;
 use Apify\Client\Options\RunChargeOptions;
 use Apify\Client\Options\RunIterateDatasetItemsOptions;
 use Apify\Client\Options\RunResurrectOptions;
+use DateTimeInterface;
 use Generator;
 use InvalidArgumentException;
 use Psr\Http\Message\StreamInterface;
@@ -254,10 +258,54 @@ final class RunClient
         return LogClient::nested($this->http, $this->ctx->subUrl(''), $this->ctx->baseParams);
     }
 
-    /** Opens a stream of the raw log of the run. Read it to the end. */
-    public function getStreamedLog(): StreamInterface
+    /**
+     * Opens a stream of the raw log of the run, to read it yourself. Read it to the end. To have the messages
+     * handed to a callable instead, use {@see redirectLog()}.
+     *
+     * @throws \Apify\Client\Exception\NotFoundException if the run or its log does not exist
+     */
+    public function getStreamedLog(int|float|string|null $timeoutSecs = null): StreamInterface
     {
-        return $this->log()->stream(new LogOptions(raw: true));
+        // The log client of a run has no ID of its own, so it rethrows a 404 and never returns null.
+        return $this->log()->stream(new LogOptions(raw: true), $timeoutSecs)
+            ?? throw new ApifyClientException('The log of the run was not found.');
+    }
+
+    /**
+     * Redirects the log of the run, message by message, while the run produces it. It returns once the run has
+     * finished and its log is read to the end, or after {@code $waitSecs}. This is what {@code call()} of an Actor
+     * or a task does while it waits.
+     *
+     * A stream that is cut off while the run goes on is reopened, and the redirection resumes at the line where the
+     * stream was cut. A message starts with its timestamp, and a line without one is redirected as it is.
+     *
+     * @param (callable(string): void)|null $toLog receives each message. By default, the messages go to the
+     *                                             standard error stream, behind {@code "{Actor name} runId:{run ID} -> "}.
+     * @param DateTimeInterface|null        $since redirect only the messages logged at this time or later
+     * @param int|null                      $waitSecs stops after this many seconds ({@code null} waits for the run to finish)
+     * @param int|float|string|null         $timeoutSecs timeout of the requests that fetch the run and its Actor
+     */
+    public function redirectLog(
+        ?callable $toLog = null,
+        ?DateTimeInterface $since = null,
+        ?int $waitSecs = null,
+        int|float|string|null $timeoutSecs = null,
+    ): void {
+        $deadline = $waitSecs === null ? null : microtime(true) + $waitSecs;
+        $sink = $toLog ?? $this->defaultLogSink($timeoutSecs);
+        (new StreamedLog($this->log(), $sink, $since))->redirect(
+            fn (): bool => ($this->get(timeoutSecs: $timeoutSecs)?->isTerminal() ?? true),
+            $deadline
+        );
+    }
+
+    /** The sink that prefixes each message with the name of the Actor and the ID of the run. */
+    private function defaultLogSink(int|float|string|null $timeoutSecs): StderrLogSink
+    {
+        $run = $this->get(timeoutSecs: $timeoutSecs);
+        $actorId = $run?->getActId() ?? '';
+        $actor = $actorId === '' ? null : $this->root->actor($actorId)->get($timeoutSecs);
+        return StderrLogSink::forRun($actor?->getName(), $run?->getId() ?? '');
     }
 
     /**

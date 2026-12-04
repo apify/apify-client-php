@@ -26,7 +26,7 @@ abstract class IntegrationTestCase extends TestCase
     /**
      * Derives the client base URL from {@code APIFY_API_URL}. The client adds {@code /v2} itself, so it is stripped.
      */
-    protected static function resolveBaseUrl(?string $apiUrl): string
+    public static function resolveBaseUrl(?string $apiUrl): string
     {
         if ($apiUrl === null || $apiUrl === '') {
             $apiUrl = self::DEFAULT_API_URL;

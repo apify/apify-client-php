@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.15.0
+
+- Synced with Apify OpenAPI spec `v2-2026-12-03T122505Z`: the API dropped the Store `allowsAgenticUsers` filter.
+- **Breaking:** `StoreListOptions` loses `search`, `sortBy`, and `allowsAgenticUsers`. `store()->list()` and `iterate()` browse the Store in Store order.
+- Added `store()->search()` with `StoreSearchOptions` and `StoreSearchResult`. It returns the Actors that match a query best as one page of at most 100, since the API ignores `offset` for a search. It rejects an empty query and a limit that is not positive.
+- `versions()->create()` and `version()->update()` use the `long` timeout tier by default, since a version can carry its source files.
+- Documented the Store `category` filter, the `search` page limit, and the `limit` of at most 10 with `includeInputSchema`.
+- Documented that a signed public URL of a dataset or key-value store grants access to all items or keys, and that the options only set the default response.
+- Added the `headers` argument of `ApifyClient`, which sends headers with every request (apify/apify-client-js#1058).
+- Added `keyValueStore()->streamRecord()`, which reads a record as a stream, and the `$timeoutSecs` argument of `task()->publish()` and `unpublish()`.
+- `streamRecord()`, `dataset()->streamItems()`, and `log()->stream()` take `$timeoutSecs` and retry opening the stream like any request.
+- `call()` of an Actor and of a task redirects the run log, to the standard error stream by default (new `$log` argument, as in the reference client).
+- Added `run()->redirectLog()` and the `$timeoutSecs` argument of `run()->getStreamedLog()`.
+- **Breaking:** `log()->stream()` returns `null` for a missing log of a client with an ID.
+- A client-wide `Authorization` header is sent as `X-Apify-Authorization` to an Actor server, so the Actor never receives it.
+- Corrected the description of `includeUnrunnableActors` and documented the constructor arguments, the transport contract, and the other public methods that the docs missed.
+- Raised PHPStan to level 9 and added an integration test for `user($id)->get()`.
+
 ## 0.14.1
 
 - Synced with Apify OpenAPI spec `v2-2026-11-18T151559Z`: `UserClient::get()` returns only `plan.availableProxyGroups`, `effectivePlatformFeatures` and `isPaying` for a proxy password.

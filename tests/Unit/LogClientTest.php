@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Apify\Client\Tests\Unit;
 
 use Apify\Client\ApifyClient;
+use Apify\Client\Exception\NotFoundException;
 use Apify\Client\Options\LogOptions;
 use PHPUnit\Framework\TestCase;
 
@@ -65,5 +66,30 @@ final class LogClientTest extends TestCase
         self::assertStringContainsString('stream=1', $uri);
         self::assertStringContainsString('raw=1', $uri);
         self::assertSame('streamed log body', (string) $stream);
+    }
+
+    public function testStreamOfAMissingLogReturnsNullForAClientWithAnId(): void
+    {
+        $body = json_encode(['error' => ['type' => 'record-not-found', 'message' => 'no log']]);
+        $transport = (new MockTransport())->queueResponse(404, (string) $body);
+
+        self::assertNull($this->client($transport)->log('missing')->stream());
+    }
+
+    public function testStreamOfAMissingRunLogRethrowsTheNotFoundError(): void
+    {
+        $body = json_encode(['error' => ['type' => 'record-not-found', 'message' => 'no run']]);
+        $transport = (new MockTransport())->queueResponse(404, (string) $body);
+
+        $this->expectException(NotFoundException::class);
+        $this->client($transport)->run('missing')->log()->stream();
+    }
+
+    public function testGetStreamedLogTakesTheTimeoutOfTheCall(): void
+    {
+        $transport = (new MockTransport())->queueResponse(200, 'log');
+        $this->client($transport)->run('run1')->getStreamedLog(3);
+
+        self::assertSame([3.0], $transport->timeouts);
     }
 }

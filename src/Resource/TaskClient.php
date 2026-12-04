@@ -7,6 +7,7 @@ namespace Apify\Client\Resource;
 use Apify\Client\ApifyClient;
 use Apify\Client\Internal\HttpClientCore;
 use Apify\Client\Internal\Json;
+use Apify\Client\Internal\LogRedirection;
 use Apify\Client\Internal\QueryParams;
 use Apify\Client\Internal\ResourceContext;
 use Apify\Client\Internal\TimeoutTiers;
@@ -65,9 +66,9 @@ final class TaskClient
      * {@code publicConfig.datasetView}. An Actor can have 10 published tasks and an account 100. If a condition
      * fails, nothing changes. Publishing a published task does nothing.
      */
-    public function publish(): Task
+    public function publish(int|float|string|null $timeoutSecs = null): Task
     {
-        return $this->update(['isPublic' => true]);
+        return $this->update(['isPublic' => true], $timeoutSecs);
     }
 
     /**
@@ -75,9 +76,9 @@ final class TaskClient
      * {@code publicConfig} is kept, so the task can be published again. Unpublishing an unpublished task does
      * nothing.
      */
-    public function unpublish(): Task
+    public function unpublish(int|float|string|null $timeoutSecs = null): Task
     {
-        return $this->update(['isPublic' => false]);
+        return $this->update(['isPublic' => false], $timeoutSecs);
     }
 
     /**
@@ -114,13 +115,24 @@ final class TaskClient
      *                           {@code $options->waitForResources} start do not count.
      * @param int|float|string|null $timeoutSecs timeout of the start request and of each poll (default
      *                           {@code 'noTimeout'})
+     * @param (callable(string): void)|false|null $log where the log of the run goes while the call waits. By default,
+     *                           each message goes to the standard error stream, behind
+     *                           {@code "{Actor name} runId:{run ID} -> "}. A callable receives each message, and
+     *                           {@code false} turns the redirection off. A failure to redirect the log does not fail
+     *                           the call: it prints a warning and waits without the redirection. See
+     *                           {@see RunClient::redirectLog()}.
      */
-    public function call(mixed $input = null, ?TaskStartOptions $options = null, ?int $waitSecs = null, int|float|string|null $timeoutSecs = null): ActorRun
-    {
+    public function call(
+        mixed $input = null,
+        ?TaskStartOptions $options = null,
+        ?int $waitSecs = null,
+        int|float|string|null $timeoutSecs = null,
+        callable|false|null $log = null,
+    ): ActorRun {
         // The start request and every poll have no request timeout by default.
         $timeoutSecs ??= TimeoutTiers::NO_TIMEOUT;
         $run = $this->start($input, $options, $timeoutSecs);
-        return $this->root->run((string) $run->getId())->waitForFinish($waitSecs, $timeoutSecs);
+        return LogRedirection::waitForFinish($this->root->run((string) $run->getId()), $waitSecs, $timeoutSecs, $log);
     }
 
     /**

@@ -121,13 +121,20 @@ The `uiState` field in `toArray()` is `null` after an API update changes the cro
 Private account details (plan, email, etc.) are available via `toArray()` for `me()` and for a user ID fetched with a token of that account. A proxy password gets only `plan.availableProxyGroups`, `effectivePlatformFeatures` and `isPaying`, so the ID and username are `null`.
 
 ### `ActorStoreListItem`
-Returned when listing/iterating the Apify Store.
+Returned when listing, iterating, or searching Apify Store.
 | Getter | Description |
 |---|---|
 | `getId(): ?string` | The Actor ID. |
 | `getName(): ?string` | The Actor's technical name. |
 | `getUsername(): ?string` | Username of the Actor's owner. |
 | `getTitle(): ?string` | Human-readable title. |
+
+### `StoreSearchResult`
+Returned by `store()->search()`. It can be iterated and counted. It has no `total` or `offset`, as the API fills them with the number of Actors returned and zero.
+| Getter | Description |
+|---|---|
+| `getItems(): list<ActorStoreListItem>` | The Actors matching the query, best match first. |
+| `getLimit(): int` | The limit the API applied. With as many items, more Actors may match than were returned. |
 
 ## Storage models
 
@@ -155,6 +162,14 @@ Returned when listing/iterating the Apify Store.
 |---|---|
 | `getKey(): string` | The record key. |
 | `getValue(): string` | The raw record value, as a string (decode it yourself when it is JSON). |
+| `getContentType(): ?string` | The record's content type. |
+
+### `KeyValueStoreRecordStream`
+Returned by `streamRecord()`.
+| Getter | Description |
+|---|---|
+| `getKey(): string` | The record key. |
+| `getStream(): StreamInterface` | The raw record bytes, as a PSR-7 stream. |
 | `getContentType(): ?string` | The record's content type. |
 
 ### `KeyValueStoreKey`
@@ -232,6 +247,8 @@ Returned by single-request add/update operations.
 |---|---|
 | `getRequestId(): ?string` | ID assigned to the request. |
 | `getUniqueKey(): ?string` | The request's unique key. |
+| `wasAlreadyPresent(): ?bool` | Whether a request with the same unique key was already in the queue. |
+| `wasAlreadyHandled(): ?bool` | Whether that request was already handled. |
 
 ### `BatchAddResult`
 Returned by `batchAddRequests()`.

@@ -101,8 +101,8 @@ final class DatasetClient
      * apply to every page.
      *
      * The filters {@code skipEmpty} and {@code clean}, and {@code unwind}, change the number of items per page,
-     * so the iterator advances as {@see ResourceContext::paginateOffset()} does: by the page's
-     * {@see PaginationList::getCount()}, capped at the limit asked for.
+     * so a page can hold fewer items than it scanned. The iterator advances by the rows a page
+     * scanned, or by the items it returned when that is larger, capped at the limit asked for.
      *
      * @return Generator<int,mixed>
      */
@@ -139,8 +139,8 @@ final class DatasetClient
     }
 
     /**
-     * Opens a stream of the items in a format, so a large export can be read in chunks. The stream is not
-     * retried.
+     * Opens a stream of the items in a format, so a large export can be read in chunks. Opening the stream is
+     * retried like any request, but a failure while the body is being read is not.
      *
      * This is a separate method from {@see downloadItems()}, since a PHP method cannot change its return type
      * with an option.
@@ -148,11 +148,12 @@ final class DatasetClient
     public function streamItems(
         DownloadItemsFormat $format,
         ?DatasetDownloadOptions $options = null,
+        int|float|string|null $timeoutSecs = null,
     ): StreamInterface {
         $params = new QueryParams();
         $params->addString('format', $format->value);
         ($options ?? new DatasetDownloadOptions())->appendTo($params);
-        return $this->ctx->streamRaw('items', $params);
+        return $this->ctx->streamRaw('items', $params, $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_LONG));
     }
 
     /**
@@ -194,6 +195,10 @@ final class DatasetClient
      * without a token. {@code $expiresInSecs} limits the validity of a signed URL ({@code null} for none). The
      * {@code $format} defaults to {@code json}. {@code $timeoutSecs} is for the request that fetches the
      * dataset (default: the {@code long} tier).
+     *
+     * The signature grants read access to all items of the dataset for as long as the URL is valid. The options
+     * are added to the URL as plain query parameters that the signature does not cover, so they only set the
+     * default shape of the response. Anyone holding the URL can change or remove them.
      *
      * @throws InvalidArgumentException if {@code $expiresInSecs} is zero or negative
      */

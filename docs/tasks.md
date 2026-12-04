@@ -24,13 +24,13 @@ foreach ($client->tasks()->iterate(new ListOptions(), 50) as $t) {
 ## A single task — `$client->task($id)`
 
 - `get(): ?Task`, `update(mixed $newFields): Task`, `delete(): void`
-- `publish(): Task`, `unpublish(): Task`: publish or unpublish the public landing page by setting `isPublic`.
+- `publish(int|float|string|null $timeoutSecs = null): Task`, `unpublish(int|float|string|null $timeoutSecs = null): Task`: publish or unpublish the public landing page by setting `isPublic`.
   Both need write permission to the Actor of the task. Publishing also needs a public Actor and the
   `publicConfig.inputSchemaFields` and `publicConfig.datasetView` of the task. An Actor can have 10 published
   tasks and an account 100. If a condition fails, nothing changes.
 - `start(mixed $input = null, ?TaskStartOptions $options = null): ActorRun`: `$options->waitForResources` is as
   for [`ActorClient::start()`](actors.md).
-- `call(mixed $input = null, ?TaskStartOptions $options = null, ?int $waitSecs = null, int|float|string|null $timeoutSecs = null): ActorRun`
+- `call(mixed $input = null, ?TaskStartOptions $options = null, ?int $waitSecs = null, int|float|string|null $timeoutSecs = null, callable|false|null $log = null): ActorRun`: start and wait. `$log` is where the log of the run goes while the call waits: by default each message goes to the standard error stream, behind `{Actor name} runId:{run ID} -> `. Pass a callable that takes the message, or `false` for no redirection. A failure to redirect prints a warning and the call waits without it. See [`RunClient::redirectLog()`](runs.md).
 - `getInput(): mixed` (throws if the task does not exist), `updateInput(mixed $input): mixed`
 - `lastRun(?LastRunOptions $options = null): RunClient`
 - `runs(): RunCollectionClient`

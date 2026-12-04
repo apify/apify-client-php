@@ -20,6 +20,9 @@ final class GuzzleHttpClient implements NoRedirectHttpClientInterface
     /** Connection-establishment timeout (distinct from the per-request timeout the client applies). */
     private const CONNECT_TIMEOUT_SECS = 30.0;
 
+    /** The cURL error number of a timed-out operation ({@code CURLE_OPERATION_TIMEDOUT}). */
+    private const CURLE_OPERATION_TIMEDOUT = 28;
+
     private Guzzle $client;
 
     public function __construct(?Guzzle $client = null)
@@ -64,7 +67,7 @@ final class GuzzleHttpClient implements NoRedirectHttpClientInterface
     {
         $context = $e->getHandlerContext();
         $errno = isset($context['errno']) ? (int) $context['errno'] : 0;
-        // 28 == CURLE_OPERATION_TIMEDOUT. Fall back to a substring check for non-cURL handlers.
-        return $errno === 28 || stripos($e->getMessage(), 'timed out') !== false;
+        // Fall back to a substring check for non-cURL handlers.
+        return $errno === self::CURLE_OPERATION_TIMEDOUT || stripos($e->getMessage(), 'timed out') !== false;
     }
 }

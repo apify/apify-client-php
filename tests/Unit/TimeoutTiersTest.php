@@ -236,8 +236,8 @@ final class TimeoutTiersTest extends TestCase
             ->queueResponse(200, self::runBody('SUCCEEDED'));
         $client = new ApifyClient(token: 't', httpClient: $transport);
 
-        $client->actor('a1')->call();
-        $client->task('t1')->call(null, null, null, 40);
+        $client->actor('a1')->call(log: false);
+        $client->task('t1')->call(null, null, null, 40, false);
 
         self::assertSame([0.0, 0.0, 40.0, 40.0], $transport->timeouts);
     }

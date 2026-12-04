@@ -3,9 +3,11 @@
 The snippets assume a `$client` and imported types (see [Namespaces](README.md#namespaces)). The first
 [complete program](#a-complete-standalone-program) shows the scaffolding that the shorter snippets omit.
 
-The programs on this page are in [`tests/Examples/`](../tests/Examples), and the `Test examples` CI step runs them
-against the live API (`ExamplesTest`). Other snippets in the documentation are only checked with `php -l` by
-`DocSnippetsTest`, which finds parse errors but not unknown classes or wrong types.
+Each program on this page is the body of a class in [`tests/Examples/`](../tests/Examples), and the `Test examples`
+CI step runs those classes against the live API (`ExamplesTest`). `ExampleDocsTest` checks that every snippet is
+identical to the code that runs, and `ExamplesTest` also runs the standalone program. Other snippets in the
+documentation are only checked with `php -l` by `DocSnippetsTest`, which finds parse errors but not unknown classes
+or wrong types.
 
 ## A complete, standalone program
 
@@ -22,7 +24,11 @@ require 'vendor/autoload.php';
 use Apify\Client\ApifyClient;
 use Apify\Client\Exception\ApifyApiException;
 
-$client = new ApifyClient(getenv('APIFY_TOKEN') ?: 'my-api-token');
+// APIFY_API_URL is optional. It points the client at another API, such as a staging stack.
+$client = new ApifyClient(
+    token: getenv('APIFY_TOKEN') ?: 'my-api-token',
+    baseUrl: getenv('APIFY_API_URL') ?: 'https://api.apify.com',
+);
 
 try {
     // Run a Store Actor and wait up to 120 seconds for it to finish.
@@ -40,25 +46,43 @@ try {
 
 ```php
 $run = $client->actor('apify/hello-world')->call(null, null, 120);
-// getDefaultDatasetId() is ?string, so cast it to satisfy dataset(string $id).
-$items = $client->dataset((string) $run->getDefaultDatasetId())->listItems();
+$items = $client->dataset((string) $run->getDefaultDatasetId())->listItems(new DatasetListItemsOptions());
 echo 'Item count: ' . $items->getCount() . PHP_EOL;
 ```
 
 ## Each storage: create, push, read
 
 ```php
-$dataset = $client->datasets()->getOrCreate('example-ds');
-$client->dataset($dataset->getId())->pushItems([['hello' => 'world']]);
-$dsItems = $client->dataset($dataset->getId())->listItems();
+// Dataset
+$dataset = $client->datasets()->getOrCreate('php-example-ds-' . bin2hex(random_bytes(4)));
+try {
+    $client->dataset((string) $dataset->getId())->pushItems([['hello' => 'world']]);
+    $items = $client->dataset((string) $dataset->getId())->listItems(new DatasetListItemsOptions());
+    echo 'Dataset items: ' . $items->getCount() . PHP_EOL;
+} finally {
+    $client->dataset((string) $dataset->getId())->delete();
+}
 
-$store = $client->keyValueStores()->getOrCreate('example-kvs');
-$client->keyValueStore($store->getId())->setRecordJson('OUTPUT', ['answer' => 42]);
-$record = $client->keyValueStore($store->getId())->getRecord('OUTPUT');
+// Key-value store
+$store = $client->keyValueStores()->getOrCreate('php-example-kvs-' . bin2hex(random_bytes(4)));
+try {
+    $client->keyValueStore((string) $store->getId())->setRecordJson('OUTPUT', ['answer' => 42]);
+    $record = $client->keyValueStore((string) $store->getId())->getRecord('OUTPUT');
+    echo 'KVS record: ' . ($record?->getValue() ?? '') . PHP_EOL;
+} finally {
+    $client->keyValueStore((string) $store->getId())->delete();
+}
 
-$queue = $client->requestQueues()->getOrCreate('example-rq');
-$client->requestQueue($queue->getId())->addRequest(new RequestQueueRequest('https://example.com', 'example'));
-$head = $client->requestQueue($queue->getId())->listHead(10);
+// Request queue
+$queue = $client->requestQueues()->getOrCreate('php-example-rq-' . bin2hex(random_bytes(4)));
+try {
+    $client->requestQueue((string) $queue->getId())
+        ->addRequest(new RequestQueueRequest('https://example.com', 'example'));
+    $head = $client->requestQueue((string) $queue->getId())->listHead(10);
+    echo 'Queue head size: ' . count($head->getItems()) . PHP_EOL;
+} finally {
+    $client->requestQueue((string) $queue->getId())->delete();
+}
 ```
 
 ## Get own account details
@@ -74,7 +98,7 @@ if ($user !== null) {
 
 ```php
 $created = $client->actors()->create([
-    'name' => 'my-example-actor',
+    'name' => 'php-example-actor-' . bin2hex(random_bytes(4)),
     'isPublic' => false,
     'versions' => [[
         'versionNumber' => '0.0',
@@ -87,31 +111,35 @@ $created = $client->actors()->create([
     ]],
 ]);
 try {
-    $build = $client->actor($created->getId())->build('0.0', new ActorBuildOptions());
-    $client->build($build->getId())->waitForFinish(300);
-    $run = $client->actor($created->getId())->call(null, null, 120);
-    $log = $client->run($run->getId())->log()->get();
+    $build = $client->actor((string) $created->getId())->build('0.0', new ActorBuildOptions());
+    $client->build((string) $build->getId())->waitForFinish(300);
+    $run = $client->actor((string) $created->getId())->call(null, null, 120);
+    $log = $client->run((string) $run->getId())->log()->get();
     if ($log !== null) {
         echo $log . PHP_EOL;
     }
 } finally {
-    $client->actor($created->getId())->delete();
+    $client->actor((string) $created->getId())->delete();
 }
 ```
 
 ## Start a run, wait, then fetch the Actor's last run and its storages
 
 ```php
+// Start the run, then wait for it to finish.
 $started = $client->actor('apify/hello-world')->start();
-$client->run($started->getId())->waitForFinish(120);
+$client->run((string) $started->getId())->waitForFinish(120);
 
-// Fetch the last run and read its storages via the run-nested convenience accessors.
+// Fetch the Actor's last successful run and read its storages through the run-nested
+// convenience accessors, which resolve the last run's dataset, key-value store and
+// request queue without needing their individual IDs.
 $lastRun = $client->actor('apify/hello-world')->lastRun(new LastRunOptions(status: 'SUCCEEDED'));
 $last = $lastRun->get();
 if ($last !== null) {
-    $lastRun->dataset()->listItems();
+    $lastRun->dataset()->listItems(new DatasetListItemsOptions());
     $lastRun->keyValueStore()->getRecord('OUTPUT');
     $lastRun->requestQueue()->listHead(10);
+    echo 'Last run: ' . $last->getId() . PHP_EOL;
 }
 ```
 
@@ -119,7 +147,8 @@ if ($last !== null) {
 
 ```php
 $shown = 0;
-// The second argument is the per-page (chunk) size; StoreListOptions::limit would cap the total.
+// The second argument is the per-page (chunk) size; the iterator fetches pages lazily as we
+// consume items. StoreListOptions::limit (unset here) would cap the total across all pages.
 foreach ($client->store()->iterate(new StoreListOptions(), 10) as $item) {
     echo $item->getName() . PHP_EOL;
     if (++$shown >= 5) {
@@ -131,11 +160,12 @@ foreach ($client->store()->iterate(new StoreListOptions(), 10) as $item) {
 ## Run an Actor with log redirection
 
 ```php
-// Start the run without waiting, then redirect its log to stdout live. The streaming endpoint keeps
-// the connection open and emits log lines in real time; reading to EOF also waits for the run to end.
-$run = $client->actor('apify/hello-world')->start();
-$stream = $client->run($run->getId())->getStreamedLog();
-while (!$stream->eof()) {
-    echo $stream->read(8192);
-}
+// call() redirects the log of the run while it waits. Without the `log` argument, the messages go to the
+// standard error stream, behind "{Actor name} runId:{run ID} -> ". A callable receives each message
+// instead, and `false` turns the redirection off.
+$run = $client->actor('apify/hello-world')->call(null, null, 120, log: static function (string $message): void {
+    echo 'Actor log: ' . $message . PHP_EOL;
+});
+
+echo 'Run status: ' . $run->getStatus() . PHP_EOL;
 ```

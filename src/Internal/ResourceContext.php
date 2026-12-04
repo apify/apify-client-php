@@ -64,7 +64,7 @@ final class ResourceContext
         private bool $hasId = true,
     ) {
         $this->baseParams = new QueryParams();
-        $this->apiOrigin = self::originOf($baseUrl);
+        $this->apiOrigin = UrlParts::origin($baseUrl);
         $this->publicOrigin = $this->apiOrigin;
     }
 
@@ -91,7 +91,7 @@ final class ResourceContext
     /** Sets the origin of public URLs. */
     public function withPublicOrigin(string $publicBaseUrl): self
     {
-        $this->publicOrigin = self::originOf($publicBaseUrl);
+        $this->publicOrigin = UrlParts::origin($publicBaseUrl);
         return $this;
     }
 
@@ -409,24 +409,51 @@ final class ResourceContext
     }
 
     /**
-     * Opens a streaming GET and returns the body, which is read incrementally. It is not retried, and an error
-     * status is thrown as the matching {@see ApifyApiException}.
+     * Opens a streaming GET and returns the body, which is read incrementally. Opening it follows the retry
+     * policy of any request, so a rate limit, a server error, or a transport error before the body starts is
+     * retried. A failure after the body has started is not. An error status is thrown as the matching
+     * {@see ApifyApiException}, with the error body read into it.
      */
-    public function streamRaw(string $subPath, QueryParams $params): StreamInterface
+    public function streamRaw(string $subPath, QueryParams $params, float $timeoutSecs): StreamInterface
+    {
+        return $this->streamRawResponse($subPath, $params, $timeoutSecs)->getBody();
+    }
+
+    /**
+     * Like {@see streamRaw()}, but returns {@code null} if the resource is not found (see {@see getRaw()}).
+     */
+    public function streamRawOrNull(string $subPath, QueryParams $params, float $timeoutSecs): ?StreamInterface
+    {
+        return $this->streamRawResponseOrNull($subPath, $params, $timeoutSecs)?->getBody();
+    }
+
+    /**
+     * Like {@see streamRawResponse()}, but returns {@code null} if the resource is not found (see {@see getRaw()}).
+     */
+    public function streamRawResponseOrNull(string $subPath, QueryParams $params, float $timeoutSecs): ?ResponseInterface
+    {
+        try {
+            return $this->streamRawResponse($subPath, $params, $timeoutSecs);
+        } catch (ApifyApiException $e) {
+            if (HttpClientCore::isNotFound($e) && $this->swallowsNotFound($subPath)) {
+                return null;
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Like {@see streamRaw()}, but returns the whole response, for its headers.
+     */
+    public function streamRawResponse(string $subPath, QueryParams $params, float $timeoutSecs): ResponseInterface
     {
         $url = $this->mergedParams($params)->applyToUrl($this->subUrl($subPath));
-        $response = $this->http->stream($url);
-        if ($response->getStatusCode() >= HttpClientCore::MAX_SUCCESS_STATUS) {
-            $body = (string) $response->getBody();
-            throw HttpClientCore::buildApiError(
-                $response->getStatusCode(),
-                $body,
-                1,
-                'GET',
-                HttpClientCore::extractPath($url)
-            );
-        }
-        return $response->getBody();
+        return $this->http->call(
+            'GET',
+            $url,
+            timeoutSecs: $timeoutSecs,
+            policy: new RequestPolicy(stream: true)
+        );
     }
 
     /**
@@ -591,22 +618,5 @@ final class ResourceContext
             );
         }
         return rawurlencode($input);
-    }
-
-    /** The origin of a URL: {@code scheme://host[:port]}. */
-    public static function originOf(string $rawUrl): string
-    {
-        $rest = $rawUrl;
-        $scheme = '';
-        $pos = strpos($rest, '://');
-        if ($pos !== false) {
-            $scheme = substr($rest, 0, $pos + 3);
-            $rest = substr($rest, $pos + 3);
-        }
-        $slash = strpos($rest, '/');
-        if ($slash !== false) {
-            $rest = substr($rest, 0, $slash);
-        }
-        return $scheme . $rest;
     }
 }

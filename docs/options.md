@@ -17,11 +17,10 @@ The offset-based options classes — `ListOptions`, `ActorListOptions`, `Storage
 
 It returns a copy of the options with the given `offset` and `limit`, preserving every other field.
 The `iterate()` helpers use it internally to request successive pages, but you can also call it to
-page manually through `list()` results — most useful for the Apify Store, whose collection is
-otherwise only pageable via `iterate()`:
+page manually through `list()` results, for example Apify Store:
 
 ```php
-$options = new StoreListOptions(search: 'scraper');
+$options = new StoreListOptions(category: 'AI_AND_ML');
 for ($offset = 0; ; $offset += 100) {
     $page = $client->store()->list($options->withPagination($offset, 100));
     foreach ($page->getItems() as $item) {
@@ -74,25 +73,35 @@ Extra filters for `runs()->list()`, combined with a `ListOptions`.
 | `status` | `list<string>\|null` | Filter by one or more run statuses (e.g. `SUCCEEDED`, `RUNNING`); sent comma-separated. |
 | `startedAfter` | `?string` | Only runs started after this ISO-8601 timestamp. |
 | `startedBefore` | `?string` | Only runs started before this ISO-8601 timestamp. |
-| `deployment` | `list<string>\|null` | Only Actor Standby runs of these deployments (`SINGLE_TENANT`, `MULTI_TENANT_FREE_USERS`, `MULTI_TENANT_PAYING_USERS`, `MULTI_TENANT_OWNER_PAID`); sent comma-separated. The API requires `status` to hold only non-terminal statuses (`READY`, `RUNNING`, `TIMING-OUT`, `ABORTING`) when it is used. Honoured by `runs()` and `actor($id)->runs()`. |
+| `deployment` | `list<string>\|null` | Only Server Actor runs of these deployments (`SINGLE_TENANT`, `MULTI_TENANT_FREE_USERS`, `MULTI_TENANT_PAYING_USERS`, `MULTI_TENANT_OWNER_PAID`); sent comma-separated. The API requires `status` to hold only non-terminal statuses (`READY`, `RUNNING`, `TIMING-OUT`, `ABORTING`) when it is used. Honored by `runs()` and `actor($id)->runs()`. |
 
 ### `StoreListOptions`
-For `store()->list()` / `store()->iterate()`.
+For `store()->list()` / `store()->iterate()`. The Actors come in Store order, which the API has no option to change.
 | Field | Type | Description |
 |---|---|---|
 | `offset` | `?int` | Number of Actors to skip. |
-| `limit` | `?int` | Maximum number of Actors to return. When iterating, caps the total across all pages (the per-page size is `iterate()`'s separate `$chunkSize` argument). |
-| `search` | `?string` | Full-text search query. |
-| `sortBy` | `?string` | The sort field (e.g. `popularity`, `newest`). |
-| `category` | `?string` | Filter Actors by category. |
+| `limit` | `?int` | Maximum number of Actors to return. When iterating, caps the total across all pages (the per-page size is `iterate()`'s separate `$chunkSize` argument). With `includeInputSchema`, each request may ask for at most 10 Actors: the `limit` of `list()`, and for `iterate()` the smaller of `limit` and `$chunkSize`. The API rejects a larger page size. |
+| `category` | `?string` | Filter Actors by one or more comma-separated category IDs, such as `AI_AND_ML`. An Actor must match all of them. |
 | `username` | `?string` | Filter Actors by owner username. |
 | `pricingModel` | `?string` | Filter by pricing model (`FREE`, `PRICE_PER_DATASET_ITEM`, `PAY_PER_EVENT`). |
-| `includeUnrunnableActors` | `?bool` | Include Actors the current user cannot run. |
-| `allowsAgenticUsers` | `?bool` | Filter to Actors that allow agentic users. |
+| `includeUnrunnableActors` | `?bool` | By default, the API leaves out Actors that are not safe to run automatically, such as Actors of developers who have not verified their identity. If true, those Actors are included as well. |
 | `responseFormat` | `?string` | The response format (`full`, `agent`). |
-| `includeInputSchema` | `?bool` | Include each Actor's compact input schema (only returned when its default build succeeded and defines input properties). |
+| `includeInputSchema` | `?bool` | Include each Actor's compact input schema (only returned when its default build succeeded and defines input properties). The page size must then be 10 or less, see `limit`. |
 
 Supports [`withPagination($offset, $limit)`](#manual-offset-paging-with-withpagination).
+
+### `StoreSearchOptions`
+For `store()->search()`. The API answers a search with one page, so there is no `offset`.
+| Field | Type | Description |
+|---|---|---|
+| `search` | `string` | Required. Text to search for. It cannot be empty. |
+| `limit` | `?int` | Maximum number of Actors to return, positive. The default and the maximum are 100, and the API reduces a larger value to 100. With `includeInputSchema`, the default and the maximum are 10, and the API rejects a larger value. |
+| `category` | `?string` | Filter Actors by one or more comma-separated category IDs, such as `AI_AND_ML`. An Actor must match all of them. |
+| `username` | `?string` | Filter Actors by owner username. |
+| `pricingModel` | `?string` | Filter by pricing model (`FREE`, `PRICE_PER_DATASET_ITEM`, `PAY_PER_EVENT`). |
+| `includeUnrunnableActors` | `?bool` | By default, the API leaves out Actors that are not safe to run automatically, such as Actors of developers who have not verified their identity. If true, those Actors are included as well. |
+| `responseFormat` | `?string` | The response format (`full`, `agent`). |
+| `includeInputSchema` | `?bool` | Include each Actor's compact input schema (only returned when its default build succeeded and defines input properties). |
 
 ### `RunIterateDatasetItemsOptions`
 For `run($id)->iterateDatasetItems()`.
@@ -255,7 +264,7 @@ For `keyValueStore()->listKeys()` and `createKeysPublicUrl()`.
 | `signature` | `?string` | A pre-shared URL signature granting access without an API token. |
 
 ### `GetRecordOptions`
-For `keyValueStore()->getRecord()`.
+For `keyValueStore()->getRecord()` and `streamRecord()`.
 | Field | Type | Description |
 |---|---|---|
 | `attachment` | `?bool` | Controls `Content-Disposition: attachment` (default `true`; pass `null` to omit). |

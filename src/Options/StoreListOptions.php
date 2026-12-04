@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace Apify\Client\Options;
 
 use Apify\Client\Internal\QueryParams;
+use Apify\Client\Internal\StoreFilters;
 
-/** Options for listing/iterating the Apify Store ({@code GET /v2/store}). */
+/**
+ * Options for browsing Apify Store ({@code GET /v2/store}). The Actors come in Store order, which the API
+ * has no option to change. To find Actors by a text query, use {@see StoreSearchOptions}.
+ */
 final class StoreListOptions
 {
     public function __construct(
@@ -14,26 +18,28 @@ final class StoreListOptions
         public readonly ?int $offset = null,
         /**
          * The maximum number of Actors. When iterating, it caps the total over all pages, not the page size
-         * ({@code chunkSize}).
+         * ({@code chunkSize}). With {@code includeInputSchema}, each request may ask for at most 10 Actors: the
+         * {@code limit} of {@code list()}, and for {@code iterate()} the smaller of {@code limit} and
+         * {@code chunkSize}. The API rejects a larger page size.
          */
         public readonly ?int $limit = null,
-        /** Full-text search query. */
-        public readonly ?string $search = null,
-        /** The sort field (e.g. {@code "popularity"}, {@code "newest"}). */
-        public readonly ?string $sortBy = null,
-        /** Filter Actors by category. */
+        /** Filter Actors by one or more comma-separated category IDs, such as {@code AI_AND_ML}. An Actor must match all of them. */
         public readonly ?string $category = null,
         /** Filter Actors by owner username. */
         public readonly ?string $username = null,
         /** Filters by pricing model ({@code FREE}, {@code PRICE_PER_DATASET_ITEM}, {@code PAY_PER_EVENT}). */
         public readonly ?string $pricingModel = null,
-        /** Include Actors the current user cannot run. */
+        /**
+         * By default, the API leaves out Actors that are not safe to run automatically, such as Actors of developers
+         * who have not verified their identity. If true, those Actors are included as well.
+         */
         public readonly ?bool $includeUnrunnableActors = null,
-        /** Filter to Actors that allow agentic users. */
-        public readonly ?bool $allowsAgenticUsers = null,
         /** The response format ({@code full}, {@code agent}). */
         public readonly ?string $responseFormat = null,
-        /** Includes the compact input schema of the default build, when it succeeded and defines input properties. */
+        /**
+         * Includes the compact input schema of the default build, when it succeeded and defines input properties.
+         * The page size must then be 10 or less, see {@code limit}.
+         */
         public readonly ?bool $includeInputSchema = null,
     ) {
     }
@@ -44,13 +50,10 @@ final class StoreListOptions
         return new self(
             $offset,
             $limit,
-            $this->search,
-            $this->sortBy,
             $this->category,
             $this->username,
             $this->pricingModel,
             $this->includeUnrunnableActors,
-            $this->allowsAgenticUsers,
             $this->responseFormat,
             $this->includeInputSchema,
         );
@@ -59,16 +62,15 @@ final class StoreListOptions
     /** @internal */
     public function appendTo(QueryParams $q): void
     {
-        $q->addInt('offset', $this->offset)
-            ->addInt('limit', $this->limit)
-            ->addString('search', $this->search)
-            ->addString('sortBy', $this->sortBy)
-            ->addString('category', $this->category)
-            ->addString('username', $this->username)
-            ->addString('pricingModel', $this->pricingModel)
-            ->addBool('includeUnrunnableActors', $this->includeUnrunnableActors)
-            ->addBool('allowsAgenticUsers', $this->allowsAgenticUsers)
-            ->addString('responseFormat', $this->responseFormat)
-            ->addBool('includeInputSchema', $this->includeInputSchema);
+        $q->addInt('offset', $this->offset)->addInt('limit', $this->limit);
+        StoreFilters::append(
+            $q,
+            $this->category,
+            $this->username,
+            $this->pricingModel,
+            $this->includeUnrunnableActors,
+            $this->responseFormat,
+            $this->includeInputSchema,
+        );
     }
 }

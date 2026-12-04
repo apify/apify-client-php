@@ -14,6 +14,7 @@ use Apify\Client\Model\KeyValueStore;
 use Apify\Client\Model\KeyValueStoreKey;
 use Apify\Client\Model\KeyValueStoreKeysPage;
 use Apify\Client\Model\KeyValueStoreRecord;
+use Apify\Client\Model\KeyValueStoreRecordStream;
 use Apify\Client\Options\GetRecordOptions;
 use Apify\Client\Options\ListKeysOptions;
 use Apify\Client\Options\SetRecordOptions;
@@ -170,6 +171,28 @@ final class KeyValueStoreClient
     }
 
     /**
+     * Opens a record as a stream, so a large record can be read in chunks, or returns {@code null} if it does not
+     * exist. Opening the stream is retried like any request, but a failure while the body is being read is not.
+     * This is a separate method from {@see getRecord()}, since a PHP method cannot change its return type with an
+     * option.
+     */
+    public function streamRecord(string $key, ?GetRecordOptions $options = null, int|float|string|null $timeoutSecs = null): ?KeyValueStoreRecordStream
+    {
+        $params = new QueryParams();
+        ($options ?? new GetRecordOptions())->appendTo($params);
+        $response = $this->ctx->streamRawResponseOrNull(
+            'records/' . ResourceContext::encodePathSegment($key),
+            $params,
+            $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_LONG)
+        );
+        if ($response === null) {
+            return null;
+        }
+        $contentType = $response->getHeaderLine('Content-Type');
+        return new KeyValueStoreRecordStream($key, $response->getBody(), $contentType === '' ? null : $contentType);
+    }
+
+    /**
      * Stores a record of raw bytes. {@code $value} is sent as it is, also under {@code application/json}, so it
      * must already be valid JSON. Use {@see setRecordJson()} to have a value encoded.
      *
@@ -234,10 +257,13 @@ final class KeyValueStoreClient
     }
 
     /**
-     * Builds a public URL for listing the keys, with the filters of {@code $options}. As for
-     * {@see getRecordPublicUrl()}, the URL of a private store is signed, unless the options carry a signature.
-     * {@code $expiresInSecs} limits the validity of a signed URL. {@code $timeoutSecs} is for the request that
-     * fetches the store (default: the {@code long} tier).
+     * Builds a public URL for listing the keys. As for {@see getRecordPublicUrl()}, the URL of a private store
+     * is signed, unless the options carry a signature. {@code $expiresInSecs} limits the validity of a signed URL.
+     * {@code $timeoutSecs} is for the request that fetches the store (default: the {@code long} tier).
+     *
+     * The signature grants access to the list of all keys of the store for as long as the URL is valid. The
+     * options are added to the URL as plain query parameters that the signature does not cover, so they only set
+     * the default shape of the response. Anyone holding the URL can change or remove them.
      *
      * @throws InvalidArgumentException if {@code $expiresInSecs} is zero or negative
      */

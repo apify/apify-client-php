@@ -8,6 +8,7 @@ use Apify\Client\ApifyClient;
 use Apify\Client\Internal\Json;
 use Apify\Client\Model\ActorEnvVar;
 use Apify\Client\Model\RequestQueueRequest;
+use Apify\Client\Options\DownloadItemsFormat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -29,7 +30,8 @@ final class MethodTierTest extends TestCase
         yield 'Actor env var list' => [static fn (ApifyClient $c) => $c->actor('a')->version('0.1')->envVars()->list(), self::SHORT, self::PAGE_BODY];
         yield 'Actor env var create' => [static fn (ApifyClient $c) => $c->actor('a')->version('0.1')->envVars()->create(new ActorEnvVar('N', 'v')), self::SHORT, self::ITEM_BODY];
         yield 'Actor version list' => [static fn (ApifyClient $c) => $c->actor('a')->versions()->list(), self::SHORT, self::PAGE_BODY];
-        yield 'Actor version create' => [static fn (ApifyClient $c) => $c->actor('a')->versions()->create(['versionNumber' => '0.1']), self::SHORT, self::ITEM_BODY];
+        yield 'Actor version create' => [static fn (ApifyClient $c) => $c->actor('a')->versions()->create(['versionNumber' => '0.1']), self::LONG, self::ITEM_BODY];
+        yield 'Actor version update' => [static fn (ApifyClient $c) => $c->actor('a')->version('0.1')->update(['buildTag' => 'latest']), self::LONG, self::ITEM_BODY];
         yield 'Dataset getOrCreate' => [static fn (ApifyClient $c) => $c->datasets()->getOrCreate('d'), self::SHORT, self::ITEM_BODY];
         yield 'Key-value store getOrCreate' => [static fn (ApifyClient $c) => $c->keyValueStores()->getOrCreate('s'), self::SHORT, self::ITEM_BODY];
         yield 'Request queue getOrCreate' => [static fn (ApifyClient $c) => $c->requestQueues()->getOrCreate('q'), self::SHORT, self::ITEM_BODY];
@@ -44,11 +46,16 @@ final class MethodTierTest extends TestCase
         ];
         yield 'Request queue deleteRequestLock' => [static fn (ApifyClient $c) => $c->requestQueue('q')->deleteRequestLock('r1'), self::SHORT, ''];
         yield 'Key-value store update' => [static fn (ApifyClient $c) => $c->keyValueStore('s')->update(['title' => 't']), self::LONG, self::ITEM_BODY];
+        yield 'Key-value store streamRecord' => [static fn (ApifyClient $c) => $c->keyValueStore('s')->streamRecord('k'), self::LONG, 'x'];
+        yield 'Dataset streamItems' => [static fn (ApifyClient $c) => $c->dataset('d')->streamItems(DownloadItemsFormat::JSON), self::LONG, '[]'];
+        yield 'Log stream' => [static fn (ApifyClient $c) => $c->log('r')->stream(), self::LONG, 'log'];
         yield 'Key-value store recordExists' => [static fn (ApifyClient $c) => $c->keyValueStore('s')->recordExists('k'), self::LONG, ''];
         yield 'Key-value store getRecordPublicUrl' => [static fn (ApifyClient $c) => $c->keyValueStore('s')->getRecordPublicUrl('k'), self::LONG, self::ITEM_BODY];
         yield 'Key-value store createKeysPublicUrl' => [static fn (ApifyClient $c) => $c->keyValueStore('s')->createKeysPublicUrl(), self::LONG, self::ITEM_BODY];
         yield 'Dataset createItemsPublicUrl' => [static fn (ApifyClient $c) => $c->dataset('d')->createItemsPublicUrl(), self::LONG, self::ITEM_BODY];
         yield 'Dataset pushItems' => [static fn (ApifyClient $c) => $c->dataset('d')->pushItems([['a' => 1]]), self::MEDIUM, ''];
+        yield 'Task publish' => [static fn (ApifyClient $c) => $c->task('t')->publish(), self::SHORT, self::ITEM_BODY];
+        yield 'Task unpublish' => [static fn (ApifyClient $c) => $c->task('t')->unpublish(), self::SHORT, self::ITEM_BODY];
         yield 'Schedule getLog' => [static fn (ApifyClient $c) => $c->schedule('s')->getLog(), self::MEDIUM, '{"data":[]}'];
     }
 

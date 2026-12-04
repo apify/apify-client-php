@@ -48,14 +48,30 @@ final class BuildIntegrationTest extends IntegrationTestCase
             $build = $client->actor((string) $created->getId())->build('0.0', new ActorBuildOptions());
             $finished = $client->build((string) $build->getId())->waitForFinish(300);
             self::assertTrue($finished->isTerminal(), 'build did not finish: ' . $finished->getStatus());
-            // The field is nullable even for a finished build (e.g. `imageSizeBytes` is also null on
-            // this test environment's build backend), so only exercise the getter's type, not its
-            // presence — RequestShapeTest covers the populated case against a scripted response.
-            self::assertTrue($finished->getImageDigest() === null || is_string($finished->getImageDigest()));
-
             self::assertNotNull($client->build((string) $build->getId())->get());
             $client->build((string) $build->getId())->log()->get();
             $client->build((string) $build->getId())->getOpenApiDefinition();
+        } finally {
+            $client->actor((string) $created->getId())->delete();
+        }
+    }
+
+    public function testDeleteBuild(): void
+    {
+        $client = $this->requireClient();
+        $created = $client->actors()->create(self::minimalActor(self::uniqueName('build-delete')));
+        try {
+            $actor = $client->actor((string) $created->getId());
+            // The newest build becomes the default one, which the API refuses to delete, so delete the first.
+            $first = $actor->build('0.0', new ActorBuildOptions());
+            $client->build((string) $first->getId())->waitForFinish(300);
+            $second = $actor->build('0.0', new ActorBuildOptions());
+            $client->build((string) $second->getId())->waitForFinish(300);
+
+            $client->build((string) $first->getId())->delete();
+
+            self::assertNull($client->build((string) $first->getId())->get());
+            self::assertNotNull($client->build((string) $second->getId())->get());
         } finally {
             $client->actor((string) $created->getId())->delete();
         }
