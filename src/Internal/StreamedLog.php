@@ -277,6 +277,11 @@ final class StreamedLog
         }
     }
 
+    /**
+     * Whether the deadline has passed. The answer changes with the time, so it is asked again, not remembered.
+     *
+     * @phpstan-impure
+     */
     private static function passed(?float $deadline): bool
     {
         return $deadline !== null && microtime(true) >= $deadline;
