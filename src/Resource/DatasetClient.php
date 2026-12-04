@@ -101,8 +101,8 @@ final class DatasetClient
      * apply to every page.
      *
      * The filters {@code skipEmpty} and {@code clean}, and {@code unwind}, change the number of items per page,
-     * so the iterator advances as {@see ResourceContext::paginateOffset()} does: by the page's
-     * {@see PaginationList::getCount()}, capped at the limit asked for.
+     * so a page can hold fewer items than it scanned. The iterator advances by the rows a page
+     * scanned, or by the items it returned when that is larger, capped at the limit asked for.
      *
      * @return Generator<int,mixed>
      */

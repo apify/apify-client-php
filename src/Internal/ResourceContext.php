@@ -64,7 +64,7 @@ final class ResourceContext
         private bool $hasId = true,
     ) {
         $this->baseParams = new QueryParams();
-        $this->apiOrigin = self::originOf($baseUrl);
+        $this->apiOrigin = UrlParts::origin($baseUrl);
         $this->publicOrigin = $this->apiOrigin;
     }
 
@@ -91,7 +91,7 @@ final class ResourceContext
     /** Sets the origin of public URLs. */
     public function withPublicOrigin(string $publicBaseUrl): self
     {
-        $this->publicOrigin = self::originOf($publicBaseUrl);
+        $this->publicOrigin = UrlParts::origin($publicBaseUrl);
         return $this;
     }
 
@@ -414,6 +414,14 @@ final class ResourceContext
      */
     public function streamRaw(string $subPath, QueryParams $params): StreamInterface
     {
+        return $this->streamRawResponse($subPath, $params)->getBody();
+    }
+
+    /**
+     * Like {@see streamRaw()}, but returns the whole response, for its headers.
+     */
+    public function streamRawResponse(string $subPath, QueryParams $params): ResponseInterface
+    {
         $url = $this->mergedParams($params)->applyToUrl($this->subUrl($subPath));
         $response = $this->http->stream($url);
         if ($response->getStatusCode() >= HttpClientCore::MAX_SUCCESS_STATUS) {
@@ -423,10 +431,10 @@ final class ResourceContext
                 $body,
                 1,
                 'GET',
-                HttpClientCore::extractPath($url)
+                UrlParts::pathAndQuery($url)
             );
         }
-        return $response->getBody();
+        return $response;
     }
 
     /**
@@ -591,22 +599,5 @@ final class ResourceContext
             );
         }
         return rawurlencode($input);
-    }
-
-    /** The origin of a URL: {@code scheme://host[:port]}. */
-    public static function originOf(string $rawUrl): string
-    {
-        $rest = $rawUrl;
-        $scheme = '';
-        $pos = strpos($rest, '://');
-        if ($pos !== false) {
-            $scheme = substr($rest, 0, $pos + 3);
-            $rest = substr($rest, $pos + 3);
-        }
-        $slash = strpos($rest, '/');
-        if ($slash !== false) {
-            $rest = substr($rest, 0, $slash);
-        }
-        return $scheme . $rest;
     }
 }

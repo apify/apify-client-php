@@ -29,7 +29,10 @@ final class StoreListOptions
         public readonly ?string $username = null,
         /** Filters by pricing model ({@code FREE}, {@code PRICE_PER_DATASET_ITEM}, {@code PAY_PER_EVENT}). */
         public readonly ?string $pricingModel = null,
-        /** Include Actors the current user cannot run. */
+        /**
+         * By default, the API leaves out Actors that are not safe to run automatically, such as Actors of developers
+         * who have not verified their identity. If true, those Actors are included as well.
+         */
         public readonly ?bool $includeUnrunnableActors = null,
         /** The response format ({@code full}, {@code agent}). */
         public readonly ?string $responseFormat = null,

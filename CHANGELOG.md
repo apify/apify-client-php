@@ -2,12 +2,15 @@
 
 ## 0.15.0
 
-- Synced with Apify OpenAPI spec `v2-2026-12-03T122505Z`: the API dropped the Store `allowsAgenticUsers` filter. The latest spec change only fixes error examples.
+- Synced with Apify OpenAPI spec `v2-2026-12-03T122505Z`: the API dropped the Store `allowsAgenticUsers` filter.
 - **Breaking:** `StoreListOptions` loses `search`, `sortBy`, and `allowsAgenticUsers`. `store()->list()` and `iterate()` browse the Store in Store order.
 - Added `store()->search()` with `StoreSearchOptions` and `StoreSearchResult`. It returns the Actors that match a query best as one page of at most 100, since the API ignores `offset` for a search. It rejects an empty query and a limit that is not positive.
 - `versions()->create()` and `version()->update()` use the `long` timeout tier by default, since a version can carry its source files.
 - Documented the Store `category` filter, the `search` page limit, and the `limit` of at most 10 with `includeInputSchema`.
 - Documented that a signed public URL of a dataset or key-value store grants access to all items or keys, and that the options only set the default response.
+- Added the `headers` argument of `ApifyClient`, which sends headers with every request (apify/apify-client-js#1058).
+- Added `keyValueStore()->streamRecord()`, which reads a record as a stream, and the `$timeoutSecs` argument of `task()->publish()` and `unpublish()`.
+- Corrected the description of `includeUnrunnableActors` and documented the constructor arguments, the transport contract, and the other public methods that the docs missed.
 - Raised PHPStan to level 9 and added an integration test for `user($id)->get()`.
 
 ## 0.14.1

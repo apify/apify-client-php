@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Apify\Client\Resource;
 
+use Apify\Client\Exception\ApifyApiException;
 use Apify\Client\Internal\HttpClientCore;
 use Apify\Client\Internal\Json;
 use Apify\Client\Internal\QueryParams;
@@ -14,6 +15,7 @@ use Apify\Client\Model\KeyValueStore;
 use Apify\Client\Model\KeyValueStoreKey;
 use Apify\Client\Model\KeyValueStoreKeysPage;
 use Apify\Client\Model\KeyValueStoreRecord;
+use Apify\Client\Model\KeyValueStoreRecordStream;
 use Apify\Client\Options\GetRecordOptions;
 use Apify\Client\Options\ListKeysOptions;
 use Apify\Client\Options\SetRecordOptions;
@@ -167,6 +169,27 @@ final class KeyValueStoreClient
         }
         $contentType = $response->getHeaderLine('Content-Type');
         return new KeyValueStoreRecord($key, (string) $response->getBody(), $contentType === '' ? null : $contentType);
+    }
+
+    /**
+     * Opens a record as a stream, so a large record can be read in chunks, or returns {@code null} if it does not
+     * exist. The stream is not retried. This is a separate method from {@see getRecord()}, since a PHP method
+     * cannot change its return type with an option.
+     */
+    public function streamRecord(string $key, ?GetRecordOptions $options = null): ?KeyValueStoreRecordStream
+    {
+        $params = new QueryParams();
+        ($options ?? new GetRecordOptions())->appendTo($params);
+        try {
+            $response = $this->ctx->streamRawResponse('records/' . ResourceContext::encodePathSegment($key), $params);
+        } catch (ApifyApiException $e) {
+            if (HttpClientCore::isNotFound($e)) {
+                return null;
+            }
+            throw $e;
+        }
+        $contentType = $response->getHeaderLine('Content-Type');
+        return new KeyValueStoreRecordStream($key, $response->getBody(), $contentType === '' ? null : $contentType);
     }
 
     /**

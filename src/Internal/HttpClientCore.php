@@ -57,6 +57,13 @@ final class HttpClientCore
         private RetryConfig $retry,
         /** Replaces the default compression (brotli, then gzip). */
         private ?HttpCompressorInterface $compressor = null,
+        /**
+         * Sent with every request. They replace the {@code User-Agent} and the token header, and the headers a call
+         * sets for itself replace them.
+         *
+         * @var array<string,string>
+         */
+        private array $headers = [],
     ) {
     }
 
@@ -107,7 +114,7 @@ final class HttpClientCore
 
         $delayMillis = $this->retry->minDelayMillis;
         $maxAttempts = $this->retry->maxRetries + 1;
-        $path = self::extractPath($url);
+        $path = UrlParts::pathAndQuery($url);
         $baseTimeout = $timeoutSecs ?? $this->retry->timeoutSecs;
         $lastError = null;
 
@@ -225,7 +232,7 @@ final class HttpClientCore
     }
 
     /**
-     * Builds a PSR-7 request with the token, User-Agent, content type, and extra headers.
+     * Builds a PSR-7 request with the token, User-Agent, client-wide headers, content type, and extra headers.
      *
      * @param array<string,string> $extraHeaders
      * @param string               $authorizationHeader the header that carries the token
@@ -242,6 +249,9 @@ final class HttpClientCore
             ->withHeader('User-Agent', $this->userAgent);
         if ($this->token !== null && $this->token !== '') {
             $request = $request->withHeader($authorizationHeader, 'Bearer ' . $this->token);
+        }
+        foreach ($this->headers as $name => $value) {
+            $request = $request->withHeader($name, $value);
         }
         if ($contentType !== '') {
             $request = $request->withHeader('Content-Type', $contentType);
@@ -363,18 +373,6 @@ final class HttpClientCore
         $exceptionClass = self::EXCEPTION_CLASS_BY_STATUS[$status]
             ?? ($status >= self::MIN_SERVER_ERROR ? ServerException::class : ApifyApiException::class);
         return new $exceptionClass($status, $type, $message, $attempt, $method, $path, $data);
-    }
-
-    /** The path and query of a URL, for error messages. */
-    public static function extractPath(string $url): string
-    {
-        $rest = $url;
-        $scheme = strpos($rest, '://');
-        if ($scheme !== false) {
-            $rest = substr($rest, $scheme + 3);
-        }
-        $slash = strpos($rest, '/');
-        return $slash !== false ? substr($rest, $slash) : '';
     }
 
     /** Whether the exception is an API error with status 404, whatever its type. */

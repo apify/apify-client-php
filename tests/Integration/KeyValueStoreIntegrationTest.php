@@ -108,6 +108,10 @@ final class KeyValueStoreIntegrationTest extends IntegrationTestCase
             $record = $kvs->getRecord('OUTPUT');
             self::assertNotNull($record);
             self::assertStringContainsString('world', $record->getValue());
+            $streamed = $kvs->streamRecord('OUTPUT');
+            self::assertNotNull($streamed);
+            self::assertSame($record->getValue(), (string) $streamed->getStream());
+            self::assertNull($kvs->streamRecord('MISSING'));
             $kvs->getRecord('OUTPUT', new GetRecordOptions(attachment: false));
             $keys = $kvs->listKeys(new ListKeysOptions());
             self::assertNotEmpty($keys->getItems());

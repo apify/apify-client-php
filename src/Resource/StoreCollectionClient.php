@@ -67,7 +67,7 @@ final class StoreCollectionClient
     {
         $params = new QueryParams();
         $options->appendTo($params);
-        return StoreSearchResult::fromPage(
+        return StoreSearchResult::fromData(
             $this->ctx->getResourceRequired('', $params, $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_MEDIUM)),
         );
     }

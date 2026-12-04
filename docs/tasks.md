@@ -24,7 +24,7 @@ foreach ($client->tasks()->iterate(new ListOptions(), 50) as $t) {
 ## A single task — `$client->task($id)`
 
 - `get(): ?Task`, `update(mixed $newFields): Task`, `delete(): void`
-- `publish(): Task`, `unpublish(): Task`: publish or unpublish the public landing page by setting `isPublic`.
+- `publish(int|float|string|null $timeoutSecs = null): Task`, `unpublish(int|float|string|null $timeoutSecs = null): Task`: publish or unpublish the public landing page by setting `isPublic`.
   Both need write permission to the Actor of the task. Publishing also needs a public Actor and the
   `publicConfig.inputSchemaFields` and `publicConfig.datasetView` of the task. An Actor can have 10 published
   tasks and an account 100. If a condition fails, nothing changes.

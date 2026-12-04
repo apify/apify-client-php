@@ -72,6 +72,13 @@ final class RequestQueueIntegrationTest extends IntegrationTestCase
             self::assertNotNull($got);
             self::assertSame('https://example.com', $got->getUrl());
 
+            $got->setUserData(['label' => 'updated']);
+            $updated = $queue->updateRequest($got);
+            self::assertSame($info->getRequestId(), $updated->getRequestId());
+            $reloaded = $queue->getRequest((string) $info->getRequestId());
+            self::assertNotNull($reloaded);
+            self::assertSame(['label' => 'updated'], $reloaded->getUserData());
+
             self::assertNotEmpty($queue->listHead(10)->getItems());
             $queue->update(['name' => self::uniqueName('rq-renamed')]);
             $queue->deleteRequest((string) $info->getRequestId());

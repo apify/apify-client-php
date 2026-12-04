@@ -73,6 +73,18 @@ final class ActorRunIntegrationTest extends IntegrationTestCase
         $client->run((string) $run->getId())->keyValueStore()->getRecord('OUTPUT');
     }
 
+    public function testUpdateRunStatusMessage(): void
+    {
+        $client = $this->requireClient();
+        $run = $client->actor('apify/hello-world')->call(null, null, 120);
+        $runClient = $client->run((string) $run->getId());
+
+        $updated = $runClient->update(['statusMessage' => 'Updated by the PHP client test', 'isStatusMessageTerminal' => true]);
+
+        self::assertSame('Updated by the PHP client test', $updated->getStatusMessage());
+        self::assertSame('Updated by the PHP client test', $runClient->get()?->getStatusMessage());
+    }
+
     public function testReadRunStoragesAndLogById(): void
     {
         $client = $this->requireClient();

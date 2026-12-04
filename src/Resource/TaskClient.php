@@ -65,9 +65,9 @@ final class TaskClient
      * {@code publicConfig.datasetView}. An Actor can have 10 published tasks and an account 100. If a condition
      * fails, nothing changes. Publishing a published task does nothing.
      */
-    public function publish(): Task
+    public function publish(int|float|string|null $timeoutSecs = null): Task
     {
-        return $this->update(['isPublic' => true]);
+        return $this->update(['isPublic' => true], $timeoutSecs);
     }
 
     /**
@@ -75,9 +75,9 @@ final class TaskClient
      * {@code publicConfig} is kept, so the task can be published again. Unpublishing an unpublished task does
      * nothing.
      */
-    public function unpublish(): Task
+    public function unpublish(int|float|string|null $timeoutSecs = null): Task
     {
-        return $this->update(['isPublic' => false]);
+        return $this->update(['isPublic' => false], $timeoutSecs);
     }
 
     /**

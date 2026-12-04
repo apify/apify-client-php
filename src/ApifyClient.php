@@ -103,6 +103,10 @@ final class ApifyClient
      *                                                               is not loaded throws {@see RuntimeException}.
      *                                                               {@code null} picks brotli when its extension is
      *                                                               loaded, gzip otherwise.
+     * @param array<string,string>     $headers                      headers sent with every request, for example an
+     *                                                               integration marker; they replace the built-in
+     *                                                               {@code User-Agent} and token headers, and a header
+     *                                                               a call sets for itself replaces them
      */
     public function __construct(
         ?string $token = null,
@@ -122,6 +126,7 @@ final class ApifyClient
         ?StreamFactoryInterface $streamFactory = null,
         ?callable $isAtHomeFn = null,
         string|HttpCompressorInterface|null $compression = null,
+        array $headers = [],
     ) {
         $transport = $httpClient ?? new GuzzleHttpClient();
         $factory = new HttpFactory();
@@ -146,7 +151,7 @@ final class ApifyClient
         );
 
         $userAgent = self::buildUserAgent($userAgentSuffix, $isAtHomeFn ?? self::defaultIsAtHome(...));
-        $this->http = new HttpClientCore($transport, $requestFactory, $streamFactory, $token, $userAgent, $retry, $compressor);
+        $this->http = new HttpClientCore($transport, $requestFactory, $streamFactory, $token, $userAgent, $retry, $compressor, $headers);
 
         $this->baseUrl = self::toApiBaseUrl($baseUrl);
         $this->publicBaseUrl = self::toApiBaseUrl($publicBaseUrl ?? $baseUrl);

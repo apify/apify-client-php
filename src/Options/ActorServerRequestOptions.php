@@ -57,7 +57,11 @@ final class ActorServerRequestOptions
     ) {
     }
 
-    /** The HTTP method in upper case. */
+    /**
+     * The HTTP method in upper case.
+     *
+     * @internal
+     */
     public function methodOrDefault(): string
     {
         return $this->method === null || $this->method === '' ? self::DEFAULT_METHOD : strtoupper($this->method);

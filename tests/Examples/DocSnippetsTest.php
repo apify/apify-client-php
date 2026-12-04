@@ -54,7 +54,8 @@ final class DocSnippetsTest extends TestCase
                 . $code . "\n";
         }
 
-        $tmp = tempnam(sys_get_temp_dir(), 'apify_snippet_') . '.php';
+        $tmp = tempnam(sys_get_temp_dir(), 'apify_snippet_');
+        self::assertNotFalse($tmp);
         file_put_contents($tmp, $harness);
         try {
             $output = [];
@@ -62,7 +63,7 @@ final class DocSnippetsTest extends TestCase
             exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($tmp) . ' 2>&1', $output, $exit);
             self::assertSame(0, $exit, sprintf("snippet %s#%d is not valid PHP:\n%s", $file, $index, implode("\n", $output)));
         } finally {
-            @unlink($tmp);
+            unlink($tmp);
         }
     }
 

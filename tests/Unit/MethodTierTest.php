@@ -50,6 +50,8 @@ final class MethodTierTest extends TestCase
         yield 'Key-value store createKeysPublicUrl' => [static fn (ApifyClient $c) => $c->keyValueStore('s')->createKeysPublicUrl(), self::LONG, self::ITEM_BODY];
         yield 'Dataset createItemsPublicUrl' => [static fn (ApifyClient $c) => $c->dataset('d')->createItemsPublicUrl(), self::LONG, self::ITEM_BODY];
         yield 'Dataset pushItems' => [static fn (ApifyClient $c) => $c->dataset('d')->pushItems([['a' => 1]]), self::MEDIUM, ''];
+        yield 'Task publish' => [static fn (ApifyClient $c) => $c->task('t')->publish(), self::SHORT, self::ITEM_BODY];
+        yield 'Task unpublish' => [static fn (ApifyClient $c) => $c->task('t')->unpublish(), self::SHORT, self::ITEM_BODY];
         yield 'Schedule getLog' => [static fn (ApifyClient $c) => $c->schedule('s')->getLog(), self::MEDIUM, '{"data":[]}'];
     }
 

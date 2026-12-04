@@ -67,7 +67,11 @@ $configured = new ApifyClient(
 | `timeoutMaxSecs` | `timeoutSecs` | Cap on the timeout of any attempt, per-call overrides, and growth across retries included. |
 | `compression` | `null` (brotli, else gzip) | Request body compression: `'brotli'`, `'gzip'`, `'zstd'`, or a custom `HttpCompressorInterface`, see [HTTP compression](#http-compression). |
 | `userAgentSuffix` | `null` | Suffix appended to the `User-Agent` header. |
-| `httpClient` | Guzzle | The transport, an `Apify\Client\Http\HttpClientInterface`. |
+| `headers` | `[]` | Headers sent with every request, for example an integration marker. They replace the built-in `User-Agent` and token headers, and a header a call sets for itself, such as `Content-Type`, replaces them. |
+| `httpClient` | Guzzle | The transport, an `Apify\Client\Http\HttpClientInterface`, see [Replaceable HTTP transport](#replaceable-http-transport). |
+| `requestFactory` | Guzzle's | The PSR-17 `RequestFactoryInterface` that builds the requests. |
+| `streamFactory` | Guzzle's | The PSR-17 `StreamFactoryInterface` that builds the request bodies. |
+| `isAtHomeFn` | reads `APIFY_IS_AT_HOME` | A `callable(): bool` that replaces the detection of the `isAtHome` flag of the `User-Agent` header. |
 
 Requests are retried with exponential backoff and jitter on network errors, HTTP 429, and 5xx. Other 4xx
 responses throw an `ApifyApiException` subclass for the status. A 404 on a single resource is not thrown:
@@ -120,8 +124,9 @@ $client = new ApifyClient(token: 'my-api-token', compression: new ZstdHttpCompre
 ```
 
 Brotli and zstd need their PECL extensions, and gzip needs `zlib`. Choosing a codec without its extension throws
-`RuntimeException` when the client is created. A custom algorithm is an
-`Apify\Client\Http\HttpCompressorInterface` implementation: `contentEncoding(): string` and
+`RuntimeException` when the client is created. `BrotliHttpCompressor::isAvailable()`,
+`GzipHttpCompressor::isAvailable()`, and `ZstdHttpCompressor::isAvailable()` tell whether the codec can be used.
+A custom algorithm is an `Apify\Client\Http\HttpCompressorInterface` implementation: `contentEncoding(): string` and
 `compress(string $body): ?string`, which returns `null` to send the body as it is.
 
 ### Replaceable HTTP transport
@@ -137,8 +142,21 @@ $psr18 = new \GuzzleHttp\Client(['timeout' => 120]);
 $client = new ApifyClient(token: 'my-api-token', httpClient: new Psr18HttpClient($psr18));
 ```
 
+A transport implements two methods. Both take a prepared PSR-7 request and a per-attempt timeout in seconds, and
+return a PSR-7 response. The client adds the token and the `User-Agent`, and retries failed requests.
+
+| Method | Returns |
+|---|---|
+| `send(RequestInterface $request, float $timeoutSecs): ResponseInterface` | The response with its whole body. |
+| `sendStreaming(RequestInterface $request, float $timeoutSecs): ResponseInterface` | The response with a live body stream, which the caller reads to the end. |
+
+An error status is a normal response. Throw `TransportException` only when no response arrived (a refused
+connection, DNS, a timeout, or a connection dropped before the body is complete).
+
 `ActorClient::server()->request()` needs a transport that returns redirects as they are. It throws with
-`Psr18HttpClient` and any transport that does not implement `NoRedirectHttpClientInterface`. See
+`Psr18HttpClient` and any transport that does not implement `NoRedirectHttpClientInterface`, which adds
+`sendWithoutRedirects(RequestInterface $request, float $timeoutSecs, bool $stream = false): ResponseInterface`. It
+sends like `send()`, or like `sendStreaming()` with `$stream`, but returns a 3xx response instead of following it. See
 [Server Actors](docs/actors.md).
 
 ## Error handling
@@ -194,8 +212,9 @@ A network failure or timeout is retried. When the retries run out, it throws
 means the server answered with an error, and `TransportException` means no usable response arrived.
 
 A success response whose body is not valid JSON, for an endpoint that returns JSON, is not retried and throws
-`Apify\Client\Exception\InvalidResponseBodyException`. An error response with an unparsable body, such as an
-HTML 502 page, throws the `ApifyApiException` subclass for its status with the raw body in the message.
+`Apify\Client\Exception\InvalidResponseBodyException`, whose `getRawBody()` returns the body as received. An error
+response with an unparsable body, such as an HTML 502 page, throws the `ApifyApiException` subclass for its status
+with the raw body in the message.
 
 `ApifyApiException` and `InvalidResponseBodyException` extend `Apify\Client\Exception\ApifyClientException`,
 so one `catch` handles both:

@@ -73,7 +73,7 @@ Extra filters for `runs()->list()`, combined with a `ListOptions`.
 | `status` | `list<string>\|null` | Filter by one or more run statuses (e.g. `SUCCEEDED`, `RUNNING`); sent comma-separated. |
 | `startedAfter` | `?string` | Only runs started after this ISO-8601 timestamp. |
 | `startedBefore` | `?string` | Only runs started before this ISO-8601 timestamp. |
-| `deployment` | `list<string>\|null` | Only Actor Standby runs of these deployments (`SINGLE_TENANT`, `MULTI_TENANT_FREE_USERS`, `MULTI_TENANT_PAYING_USERS`, `MULTI_TENANT_OWNER_PAID`); sent comma-separated. The API requires `status` to hold only non-terminal statuses (`READY`, `RUNNING`, `TIMING-OUT`, `ABORTING`) when it is used. Honoured by `runs()` and `actor($id)->runs()`. |
+| `deployment` | `list<string>\|null` | Only Server Actor runs of these deployments (`SINGLE_TENANT`, `MULTI_TENANT_FREE_USERS`, `MULTI_TENANT_PAYING_USERS`, `MULTI_TENANT_OWNER_PAID`); sent comma-separated. The API requires `status` to hold only non-terminal statuses (`READY`, `RUNNING`, `TIMING-OUT`, `ABORTING`) when it is used. Honored by `runs()` and `actor($id)->runs()`. |
 
 ### `StoreListOptions`
 For `store()->list()` / `store()->iterate()`. The Actors come in Store order, which the API has no option to change.
@@ -84,7 +84,7 @@ For `store()->list()` / `store()->iterate()`. The Actors come in Store order, wh
 | `category` | `?string` | Filter Actors by one or more comma-separated category IDs, such as `AI_AND_ML`. An Actor must match all of them. |
 | `username` | `?string` | Filter Actors by owner username. |
 | `pricingModel` | `?string` | Filter by pricing model (`FREE`, `PRICE_PER_DATASET_ITEM`, `PAY_PER_EVENT`). |
-| `includeUnrunnableActors` | `?bool` | Include Actors the current user cannot run. |
+| `includeUnrunnableActors` | `?bool` | By default, the API leaves out Actors that are not safe to run automatically, such as Actors of developers who have not verified their identity. If true, those Actors are included as well. |
 | `responseFormat` | `?string` | The response format (`full`, `agent`). |
 | `includeInputSchema` | `?bool` | Include each Actor's compact input schema (only returned when its default build succeeded and defines input properties). The page size must then be 10 or less, see `limit`. |
 
@@ -99,7 +99,7 @@ For `store()->search()`. The API answers a search with one page, so there is no 
 | `category` | `?string` | Filter Actors by one or more comma-separated category IDs, such as `AI_AND_ML`. An Actor must match all of them. |
 | `username` | `?string` | Filter Actors by owner username. |
 | `pricingModel` | `?string` | Filter by pricing model (`FREE`, `PRICE_PER_DATASET_ITEM`, `PAY_PER_EVENT`). |
-| `includeUnrunnableActors` | `?bool` | Include Actors the current user cannot run. |
+| `includeUnrunnableActors` | `?bool` | By default, the API leaves out Actors that are not safe to run automatically, such as Actors of developers who have not verified their identity. If true, those Actors are included as well. |
 | `responseFormat` | `?string` | The response format (`full`, `agent`). |
 | `includeInputSchema` | `?bool` | Include each Actor's compact input schema (only returned when its default build succeeded and defines input properties). |
 
@@ -264,7 +264,7 @@ For `keyValueStore()->listKeys()` and `createKeysPublicUrl()`.
 | `signature` | `?string` | A pre-shared URL signature granting access without an API token. |
 
 ### `GetRecordOptions`
-For `keyValueStore()->getRecord()`.
+For `keyValueStore()->getRecord()` and `streamRecord()`.
 | Field | Type | Description |
 |---|---|---|
 | `attachment` | `?bool` | Controls `Content-Disposition: attachment` (default `true`; pass `null` to omit). |

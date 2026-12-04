@@ -21,6 +21,8 @@ use Traversable;
 final class StoreSearchResult implements IteratorAggregate, Countable
 {
     /**
+     * @internal
+     *
      * @param list<ActorStoreListItem> $items
      */
     public function __construct(
@@ -29,8 +31,12 @@ final class StoreSearchResult implements IteratorAggregate, Countable
     ) {
     }
 
-    /** Builds the result from a decoded Store response page. */
-    public static function fromPage(mixed $data): self
+    /**
+     * Builds the result from a decoded Store response page.
+     *
+     * @internal
+     */
+    public static function fromData(mixed $data): self
     {
         $page = PaginationList::fromData($data, static fn (array $d) => new ActorStoreListItem($d));
         return new self($page->getItems(), $page->getLimit());

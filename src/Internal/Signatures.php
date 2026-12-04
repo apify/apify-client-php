@@ -19,6 +19,12 @@ final class Signatures
     /** The number of leading hex characters of the HMAC digest that are used. */
     private const HMAC_SIGNATURE_HEX_LEN = 30;
 
+    /** The number of values of a byte. */
+    private const BYTE_RADIX = 256;
+
+    /** The number of characters of {@see BASE62_ALPHABET}. */
+    private const BASE62_RADIX = 62;
+
     /** The base62 alphabet: digits, lowercase, uppercase. */
     private const BASE62_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -80,9 +86,9 @@ final class Signatures
             $remainder = 0;
             $quotient = [];
             foreach ($digits as $byte) {
-                $accumulator = $remainder * 256 + $byte;
-                $q = intdiv($accumulator, 62);
-                $remainder = $accumulator % 62;
+                $accumulator = $remainder * self::BYTE_RADIX + $byte;
+                $q = intdiv($accumulator, self::BASE62_RADIX);
+                $remainder = $accumulator % self::BASE62_RADIX;
                 if ($quotient !== [] || $q !== 0) {
                     $quotient[] = $q;
                 }

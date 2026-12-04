@@ -164,6 +164,14 @@ Returned by `store()->search()`. It can be iterated and counted. It has no `tota
 | `getValue(): string` | The raw record value, as a string (decode it yourself when it is JSON). |
 | `getContentType(): ?string` | The record's content type. |
 
+### `KeyValueStoreRecordStream`
+Returned by `streamRecord()`.
+| Getter | Description |
+|---|---|
+| `getKey(): string` | The record key. |
+| `getStream(): StreamInterface` | The raw record bytes, as a PSR-7 stream. |
+| `getContentType(): ?string` | The record's content type. |
+
 ### `KeyValueStoreKey`
 | Getter | Description |
 |---|---|
@@ -239,6 +247,8 @@ Returned by single-request add/update operations.
 |---|---|
 | `getRequestId(): ?string` | ID assigned to the request. |
 | `getUniqueKey(): ?string` | The request's unique key. |
+| `wasAlreadyPresent(): ?bool` | Whether a request with the same unique key was already in the queue. |
+| `wasAlreadyHandled(): ?bool` | Whether that request was already handled. |
 
 ### `BatchAddResult`
 Returned by `batchAddRequests()`.
