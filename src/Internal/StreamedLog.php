@@ -10,6 +10,7 @@ use Apify\Client\Resource\LogClient;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use Exception;
 use Psr\Http\Message\StreamInterface;
 use RuntimeException;
 
@@ -22,8 +23,9 @@ use RuntimeException;
  * The API serves the log of a run that has not logged anything yet as an empty stream that ends at once, so the
  * stream is reopened until the first bytes arrive. A stream that broke off after it had delivered data is reopened
  * too. The API cannot continue a log stream from a given point, so the reopened stream replays the log from its start,
- * and the messages that were redirected already are skipped. A stream that ends without an error after delivering
- * data carried the whole log of a finished run.
+ * and the messages that were redirected already are skipped. A stream that ends after delivering data while the run
+ * has not finished was cut as well, whether or not the transport reports an error, so it is reopened. A stream that
+ * ends after the run has finished carried the whole log.
  *
  * @internal
  */
@@ -52,6 +54,12 @@ final class StreamedLog
     private const EMPTY_READ_PAUSE_MICROS = 50_000;
 
     private const READ_CHUNK_BYTES = 8192;
+
+    /**
+     * The least time left for which a stream is opened. A request with a shorter timeout cannot get its response
+     * in time, so it fails, and the client retries it.
+     */
+    public const MIN_STREAM_TIMEOUT_SECS = 0.5;
 
     private const MICROS_PER_MILLI = 1000;
 
@@ -94,17 +102,29 @@ final class StreamedLog
     /**
      * Redirects the log until the run has finished and its log is read to the end, or until the deadline.
      *
-     * @param callable(): bool $runFinished whether the run has finished, asked when a stream ends before it carried data
+     * @param callable(): bool $runFinished whether the run has finished, asked when a stream ends
      * @param float|null       $deadline    a {@code microtime(true)} value at which to stop, {@code null} for none
      *
-     * @throws ApifyClientException if a reopened stream breaks off again before it reaches the last redirected message
+     * @throws ApifyClientException if a reopened stream is cut again before it reaches the last redirected message
      */
     public function redirect(callable $runFinished, ?float $deadline = null): void
     {
         $emptyRetryMillis = self::EMPTY_STREAM_RETRY_MILLIS;
         while (!self::passed($deadline)) {
-            // A read that waits for a quiet run must not outlast the deadline, so the stream gets the time left.
-            $stream = $this->logClient->stream(new LogOptions(raw: true), $deadline === null ? null : $deadline - microtime(true));
+            $timeLeft = $deadline === null ? null : $deadline - microtime(true);
+            if ($timeLeft !== null && $timeLeft < self::MIN_STREAM_TIMEOUT_SECS) {
+                return;
+            }
+            try {
+                // A read that waits for a quiet run must not outlast the deadline, so the stream gets the time left.
+                $stream = $this->logClient->stream(new LogOptions(raw: true), $timeLeft);
+            } catch (Exception $e) {
+                // A request that was still going when the time ran out is not a failure of the redirection.
+                if (self::passed($deadline)) {
+                    return;
+                }
+                throw $e;
+            }
             if ($stream === null) {
                 return;
             }
@@ -208,13 +228,15 @@ final class StreamedLog
     {
         if (!$this->replayCaughtUp()) {
             throw new ApifyClientException(
-                'Log redirection stopped: the reopened log stream broke off again before it reached the last redirected message.',
+                'Log redirection stopped: the reopened log stream was cut again before it reached the last redirected message.',
                 0,
                 $cause
             );
         }
         $this->replayedUntil = $this->lastRedirectedAt;
         $this->replaySkipCount = $this->redirectedAtLastTimestamp;
+        // The reopened stream starts with what was redirected already, lines without a timestamp included.
+        $this->lastMessageSkipped = true;
         $stream->close();
         return self::OUTCOME_BROKE_OFF;
     }

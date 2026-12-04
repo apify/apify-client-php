@@ -6,12 +6,16 @@ namespace Apify\Client\Tests\Unit;
 
 use Apify\Client\ApifyClient;
 use Apify\Client\Exception\ApifyClientException;
+use Apify\Client\Exception\TransportException;
+use Apify\Client\Http\HttpClientInterface;
 use Apify\Client\Internal\Json;
 use Apify\Client\Internal\StderrLogSink;
+use Apify\Client\Internal\StreamedLog;
 use DateTimeImmutable;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 use RuntimeException;
 use Throwable;
@@ -173,7 +177,7 @@ final class LogRedirectionTest extends TestCase
         $sink = new MessageCollector();
 
         $this->expectException(ApifyClientException::class);
-        $this->expectExceptionMessage('broke off again');
+        $this->expectExceptionMessage('was cut again');
         $this->client($transport)->run('r1')->redirectLog($sink);
     }
 
@@ -194,7 +198,7 @@ final class LogRedirectionTest extends TestCase
 
     public function testWaitSecsBoundsAQuietStream(): void
     {
-        $transport = (new MockTransport())->queueRawResponse(new Response(200, [], new SilentStream(100_000)));
+        $transport = (new MockTransport())->queueRawResponse(new Response(200, [], new ScriptedStream([], null, 100_000, true)));
         $sink = new MessageCollector();
 
         $start = microtime(true);
@@ -210,7 +214,7 @@ final class LogRedirectionTest extends TestCase
 
     public function testAReadThatFailsAfterTheDeadlineIsNotACut(): void
     {
-        $transport = (new MockTransport())->queueRawResponse(new Response(200, [], new SilentStream(1_200_000, new RuntimeException('read timed out'))));
+        $transport = (new MockTransport())->queueRawResponse(new Response(200, [], new ScriptedStream([], new RuntimeException('read timed out'), 1_200_000)));
         $sink = new MessageCollector();
 
         $this->client($transport)->run('r1')->redirectLog($sink, null, 1);
@@ -222,7 +226,7 @@ final class LogRedirectionTest extends TestCase
     {
         $transport = (new MockTransport())
             ->queueResponse(201, self::runBody('READY'))
-            ->queueRawResponse(new Response(200, [], new SilentStream(100_000)))
+            ->queueRawResponse(new Response(200, [], new ScriptedStream([], null, 100_000, true)))
             ->queueResponse(200, self::runBody('RUNNING'));
 
         $run = $this->client($transport)->actor('a1')->call(null, null, 1, log: new MessageCollector());
@@ -278,6 +282,67 @@ $client->actor(\'a1\')->call();
         $this->client($transport)->run('r1')->redirectLog($sink, new DateTimeImmutable('2024-05-01T10:00:01Z'));
 
         self::assertSame(['2024-05-01T10:00:02.000Z new'], $sink->messages);
+    }
+
+    public function testAnUntimestampedFirstLineIsNotRedirectedAgainByAReopenedStream(): void
+    {
+        $log = "Starting container\n2024-05-01T10:00:00.000Z a\n";
+        $transport = (new MockTransport())
+            ->queueRawResponse(new Response(200, [], new ScriptedStream([$log], new RuntimeException('connection reset'))))
+            ->queueResponse(200, $log . "2024-05-01T10:00:01.000Z b\n")
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
+        $sink = new MessageCollector();
+
+        $this->client($transport)->run('r1')->redirectLog($sink);
+
+        self::assertSame(['Starting container', '2024-05-01T10:00:00.000Z a', '2024-05-01T10:00:01.000Z b'], $sink->messages);
+    }
+
+    public function testAReopenedStreamThatEndsCleanlyBeforeCatchingUpStopsTheRedirection(): void
+    {
+        $transport = (new MockTransport())
+            ->queueResponse(200, "2024-05-01T10:00:00.000Z a\n")
+            ->queueResponse(200, self::runBody('RUNNING'))
+            ->queueResponse(200, '')
+            ->queueResponse(200, self::runBody('RUNNING'));
+        $sink = new MessageCollector();
+
+        try {
+            $this->client($transport)->run('r1')->redirectLog($sink);
+            self::fail('expected ApifyClientException');
+        } catch (ApifyClientException $e) {
+            self::assertStringContainsString('was cut again', $e->getMessage());
+            self::assertNull($e->getPrevious());
+        }
+        self::assertSame(['2024-05-01T10:00:00.000Z a'], $sink->messages);
+    }
+
+    public function testAReadThatFailsAfterTheDeadlineKeepsWhatWasRedirected(): void
+    {
+        $stream = new ScriptedStream(["2024-05-01T10:00:00.000Z a\n"], new RuntimeException('read timed out'), 600_000);
+        $transport = (new MockTransport())->queueRawResponse(new Response(200, [], $stream));
+        $sink = new MessageCollector();
+
+        $this->client($transport)->run('r1')->redirectLog($sink, null, 1);
+
+        self::assertSame(['2024-05-01T10:00:00.000Z a'], $sink->messages);
+        self::assertCount(1, $transport->received);
+    }
+
+    public function testNoStreamIsOpenedWithTooLittleTimeLeft(): void
+    {
+        // The run has not logged anything yet, so the empty stream is reopened until the deadline, which falls a
+        // millisecond after a pause ends. A stream request with a timeout below the minimum fails, as it does
+        // against the real API.
+        $mock = (new MockTransport())->queueResponse(200, '')->queueResponse(200, '')->queueResponse(200, '');
+        $client = new ApifyClient(token: 't', maxRetries: 0, minDelayBetweenRetriesMillis: 1, httpClient: new MinStreamTimeoutTransport($mock));
+        $streamedLog = new StreamedLog($client->run('r1')->log(), new MessageCollector());
+
+        $start = microtime(true);
+        $streamedLog->redirect(static fn (): bool => false, $start + 1.5009);
+
+        self::assertLessThan(2.5, microtime(true) - $start);
+        self::assertSame(2, $mock->callCount());
     }
 
     public function testSinceSkipsOlderMessages(): void
@@ -349,12 +414,21 @@ final class MessageCollector
     }
 }
 
-/** A readable stream that delivers its chunks one by one, then ends or fails with the given error. */
+/** A readable stream that delivers its chunks one by one, then ends, fails with the given error, or goes quiet. */
 final class ScriptedStream implements StreamInterface
 {
-    /** @param list<string> $chunks */
-    public function __construct(private array $chunks, private ?Throwable $thenFail = null)
-    {
+    /**
+     * @param list<string> $chunks      delivered one per read
+     * @param Throwable|null $thenFail  thrown by the read after the chunks, instead of ending the stream
+     * @param int          $waitMicros  how long each read waits first
+     * @param bool         $endless     whether the stream never ends, so a read after the chunks returns nothing
+     */
+    public function __construct(
+        private array $chunks,
+        private ?Throwable $thenFail = null,
+        private int $waitMicros = 0,
+        private bool $endless = false,
+    ) {
     }
 
     public function __toString(): string
@@ -385,7 +459,7 @@ final class ScriptedStream implements StreamInterface
 
     public function eof(): bool
     {
-        return $this->chunks === [] && $this->thenFail === null;
+        return !$this->endless && $this->chunks === [] && $this->thenFail === null;
     }
 
     public function isSeekable(): bool
@@ -420,6 +494,9 @@ final class ScriptedStream implements StreamInterface
 
     public function read(int $length): string
     {
+        if ($this->waitMicros > 0) {
+            usleep($this->waitMicros);
+        }
         if ($this->chunks !== []) {
             return (string) array_shift($this->chunks);
         }
@@ -440,88 +517,23 @@ final class ScriptedStream implements StreamInterface
     }
 }
 
-/** A readable stream that has nothing to deliver: each read waits, then returns nothing or fails. */
-final class SilentStream implements StreamInterface
+/** Fails the requests that open a stream with less than the minimum timeout, as the API would. */
+final class MinStreamTimeoutTransport implements HttpClientInterface
 {
-    public function __construct(private int $waitMicros, private ?Throwable $thenFail = null)
+    public function __construct(private MockTransport $inner)
     {
     }
 
-    public function __toString(): string
+    public function send(RequestInterface $request, float $timeoutSecs): ResponseInterface
     {
-        return '';
+        return $this->inner->send($request, $timeoutSecs);
     }
 
-    public function close(): void
+    public function sendStreaming(RequestInterface $request, float $timeoutSecs): ResponseInterface
     {
-    }
-
-    public function detach()
-    {
-        return null;
-    }
-
-    public function getSize(): ?int
-    {
-        return null;
-    }
-
-    public function tell(): int
-    {
-        return 0;
-    }
-
-    public function eof(): bool
-    {
-        return false;
-    }
-
-    public function isSeekable(): bool
-    {
-        return false;
-    }
-
-    public function seek(int $offset, int $whence = SEEK_SET): void
-    {
-        throw new RuntimeException('not seekable');
-    }
-
-    public function rewind(): void
-    {
-        throw new RuntimeException('not seekable');
-    }
-
-    public function isWritable(): bool
-    {
-        return false;
-    }
-
-    public function write(string $string): int
-    {
-        throw new RuntimeException('not writable');
-    }
-
-    public function isReadable(): bool
-    {
-        return true;
-    }
-
-    public function read(int $length): string
-    {
-        usleep($this->waitMicros);
-        if ($this->thenFail !== null) {
-            throw $this->thenFail;
+        if ($timeoutSecs < StreamedLog::MIN_STREAM_TIMEOUT_SECS) {
+            throw new TransportException('timed out', null, true);
         }
-        return '';
-    }
-
-    public function getContents(): string
-    {
-        return '';
-    }
-
-    public function getMetadata(?string $key = null)
-    {
-        return $key === null ? [] : null;
+        return $this->inner->sendStreaming($request, $timeoutSecs);
     }
 }
