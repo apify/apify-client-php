@@ -276,8 +276,8 @@ final class RunClient
      * finished and its log is read to the end, or after {@code $waitSecs}. This is what {@code call()} of an Actor
      * or a task does while it waits.
      *
-     * A stream that is cut off while the run goes on is reopened, and the redirection resumes after the last
-     * redirected message. A message starts with its timestamp, and a line without one is redirected as it is.
+     * A stream that is cut off while the run goes on is reopened, and the redirection resumes at the line where the
+     * stream was cut. A message starts with its timestamp, and a line without one is redirected as it is.
      *
      * @param (callable(string): void)|null $toLog receives each message. By default, the messages go to the
      *                                             standard error stream, behind {@code "{Actor name} runId:{run ID} -> "}.

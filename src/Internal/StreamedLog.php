@@ -221,7 +221,6 @@ final class StreamedLog
         }
 
         // Maybe it is incomplete, maybe it is the last message without an end of line.
-        $this->handledBytes += strlen($remainder);
         $this->redirectMessages($remainder);
         $stream->close();
         return $outcome;
@@ -241,7 +240,7 @@ final class StreamedLog
     {
         if ($toSkip > 0) {
             throw new ApifyClientException(
-                'Log redirection stopped: the reopened log stream was cut again before it reached the last redirected message.',
+                'Log redirection stopped: the reopened log stream was cut again before it reached the point where the previous stream was cut.',
                 0,
                 $cause
             );
