@@ -87,6 +87,9 @@ final class StreamedLog
     /** Whether the last message was left out, so the lines that continue it are left out too. */
     private bool $lastMessageSkipped = false;
 
+    /** Whether anything has reached the sink, so a reopened stream replays it. */
+    private bool $redirectedAnything = false;
+
     /**
      * @param callable(string): void $sink  receives each message
      * @param DateTimeInterface|null $since redirect only the messages logged at this time or later
@@ -235,8 +238,9 @@ final class StreamedLog
         }
         $this->replayedUntil = $this->lastRedirectedAt;
         $this->replaySkipCount = $this->redirectedAtLastTimestamp;
-        // The reopened stream starts with what was redirected already, lines without a timestamp included.
-        $this->lastMessageSkipped = true;
+        // The reopened stream starts with what was redirected already, lines without a timestamp included. If
+        // nothing was, because the cut came in the first line, that text has not been seen yet.
+        $this->lastMessageSkipped = $this->redirectedAnything;
         $stream->close();
         return self::OUTCOME_BROKE_OFF;
     }
@@ -285,6 +289,7 @@ final class StreamedLog
         $leading = trim((string) array_shift($parts));
         if ($leading !== '' && !$this->lastMessageSkipped) {
             ($this->sink)($leading);
+            $this->redirectedAnything = true;
         }
 
         for ($i = 0; $i + 1 < count($parts); $i += 2) {
@@ -295,6 +300,7 @@ final class StreamedLog
             }
             // The original log level is not available, so every message is redirected as it is.
             ($this->sink)(trim($timestamp . $parts[$i + 1]));
+            $this->redirectedAnything = true;
             $this->rememberRedirected($timestamp);
         }
     }

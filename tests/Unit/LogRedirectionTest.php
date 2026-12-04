@@ -298,6 +298,36 @@ $client->actor(\'a1\')->call();
         self::assertSame(['Starting container', '2024-05-01T10:00:00.000Z a', '2024-05-01T10:00:01.000Z b'], $sink->messages);
     }
 
+    public function testAFirstLineThatIsCutBeforeItsEndIsRedirectedByTheReopenedStream(): void
+    {
+        $transport = (new MockTransport())
+            ->queueRawResponse(new Response(200, [], new ScriptedStream(['Starting contai'], new RuntimeException('connection reset'))))
+            ->queueResponse(200, "Starting container\n2024-05-01T10:00:00.000Z a\n")
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
+        $sink = new MessageCollector();
+
+        $this->client($transport)->run('r1')->redirectLog($sink);
+
+        self::assertSame(['Starting container', '2024-05-01T10:00:00.000Z a'], $sink->messages);
+    }
+
+    public function testAReadThatFailsAfterTheDeadlineWhileTheLogIsReplayedIsNotACutAgain(): void
+    {
+        // The reopened stream replays only the first message when its read fails after the deadline. It has not
+        // caught up with the stream before it, which would be an error if the stream were cut within the time.
+        $first = new ScriptedStream(["2024-05-01T10:00:00.000Z a\n2024-05-01T10:00:01.000Z b\n"], new RuntimeException('connection reset'));
+        $second = new ScriptedStream(["2024-05-01T10:00:00.000Z a\n"], new RuntimeException('read timed out'), 600_000);
+        $transport = (new MockTransport())
+            ->queueRawResponse(new Response(200, [], $first))
+            ->queueRawResponse(new Response(200, [], $second));
+        $sink = new MessageCollector();
+
+        $this->client($transport)->run('r1')->redirectLog($sink, null, 2);
+
+        self::assertSame(['2024-05-01T10:00:00.000Z a', '2024-05-01T10:00:01.000Z b'], $sink->messages);
+        self::assertCount(2, $transport->received);
+    }
+
     public function testAReopenedStreamThatEndsCleanlyBeforeCatchingUpStopsTheRedirection(): void
     {
         $transport = (new MockTransport())
