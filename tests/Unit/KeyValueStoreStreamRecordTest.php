@@ -85,8 +85,8 @@ final class KeyValueStoreStreamRecordTest extends TestCase
     public function testStreamRecordTakesTheTimeoutOfTheCall(): void
     {
         $transport = (new MockTransport())->queueResponse(200, 'x');
-        $this->client($transport)->keyValueStore('s1')->streamRecord('k', null, 7);
+        $this->client($transport)->keyValueStore('s1')->streamRecord('k', null, 3);
 
-        self::assertSame([7.0], $transport->timeouts);
+        self::assertSame([3.0], $transport->timeouts);
     }
 }
