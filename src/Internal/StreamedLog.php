@@ -22,10 +22,10 @@ use RuntimeException;
  *
  * The API serves the log of a run that has not logged anything yet as an empty stream that ends at once, so the
  * stream is reopened until the first bytes arrive. A stream that broke off after it had delivered data is reopened
- * too. The API cannot continue a log stream from a given point, so the reopened stream replays the log from its start,
- * and the messages that were redirected already are skipped. A stream that ends after delivering data while the run
- * has not finished was cut as well, whether or not the transport reports an error, so it is reopened. A stream that
- * ends after the run has finished carried the whole log.
+ * too. The API cannot continue a log stream from a given point, so the reopened stream replays the log from its
+ * start. The log only grows, so the bytes that were handled already are skipped, wherever the cut came. A stream that
+ * ends after delivering data while the run has not finished was cut as well, whether or not the transport reports an
+ * error, so it is reopened. A stream that ends after the run has finished carried the whole log.
  *
  * @internal
  */
@@ -76,19 +76,14 @@ final class StreamedLog
 
     private bool $receivedData = false;
 
-    /** The timestamp of the last redirected message, and how many redirected messages carry it. */
-    private ?string $lastRedirectedAt = null;
-    private int $redirectedAtLastTimestamp = 0;
-
-    /** A reopened stream replays the messages before this timestamp, and the first {@see $replaySkipCount} at it. */
-    private ?string $replayedUntil = null;
-    private int $replaySkipCount = 0;
+    /**
+     * How many bytes of the log have been handled, which is where the unfinished line, if any, starts. A reopened
+     * stream skips that many bytes.
+     */
+    private int $handledBytes = 0;
 
     /** Whether the last message was left out, so the lines that continue it are left out too. */
     private bool $lastMessageSkipped = false;
-
-    /** Whether anything has reached the sink, so a reopened stream replays it. */
-    private bool $redirectedAnything = false;
 
     /**
      * @param callable(string): void $sink  receives each message
@@ -108,7 +103,7 @@ final class StreamedLog
      * @param callable(): bool $runFinished whether the run has finished, asked when a stream ends
      * @param float|null       $deadline    a {@code microtime(true)} value at which to stop, {@code null} for none
      *
-     * @throws ApifyClientException if a reopened stream is cut again before it reaches the last redirected message
+     * @throws ApifyClientException if a reopened stream is cut again before it reaches where the stream before it was
      */
     public function redirect(callable $runFinished, ?float $deadline = null): void
     {
@@ -171,7 +166,10 @@ final class StreamedLog
      */
     private function redirectStream(StreamInterface $stream, ?float $deadline, callable $runFinished): string
     {
-        // A chunk may end in the middle of a line. The incomplete rest waits here for the next chunk.
+        // A reopened stream replays the log from its start, so it first skips what was handled already.
+        $toSkip = $this->handledBytes;
+        // A chunk may end in the middle of a line. The incomplete rest waits here for the next chunk, and starts
+        // with the end of line before it, which a timestamp has to follow to be the start of a message.
         $remainder = '';
         $outcome = self::OUTCOME_ENDED;
         while (!$stream->eof()) {
@@ -191,13 +189,21 @@ final class StreamedLog
                 if (!$this->receivedData) {
                     throw $e;
                 }
-                return $this->reopenAfterCut($stream, $e);
+                return $this->reopenAfterCut($stream, $toSkip, $e);
             }
             if ($chunk === '') {
                 usleep(self::EMPTY_READ_PAUSE_MICROS);
                 continue;
             }
             $this->receivedData = true;
+            if ($toSkip > 0) {
+                $skipped = min(strlen($chunk), $toSkip);
+                $toSkip -= $skipped;
+                $chunk = substr($chunk, $skipped);
+                if ($chunk === '') {
+                    continue;
+                }
+            }
             $text = $remainder . $chunk;
             // Everything before the last end of line is complete.
             $lastNewline = strrpos($text, "\n");
@@ -206,76 +212,42 @@ final class StreamedLog
                 continue;
             }
             $remainder = substr($text, $lastNewline);
+            $this->handledBytes += $lastNewline;
             $this->redirectMessages(substr($text, 0, $lastNewline));
         }
 
         if ($outcome === self::OUTCOME_ENDED && $this->receivedData && !$runFinished()) {
-            return $this->reopenAfterCut($stream, null);
+            return $this->reopenAfterCut($stream, $toSkip, null);
         }
 
         // Maybe it is incomplete, maybe it is the last message without an end of line.
+        $this->handledBytes += strlen($remainder);
         $this->redirectMessages($remainder);
         $stream->close();
         return $outcome;
     }
 
     /**
-     * Prepares the reopening of a stream that was cut. The reopened stream replays the log, so the unfinished line is
-     * dropped and the messages redirected so far are skipped.
+     * Prepares the reopening of a stream that was cut. The reopened stream replays the log and skips the handled
+     * bytes, so the unfinished line, which is dropped here, is read again whole.
+     *
+     * @param int $toSkip how many bytes of the replay this stream had still to skip when it was cut
      *
      * @return self::OUTCOME_BROKE_OFF
      *
      * @throws ApifyClientException if the stream is a reopened one that was cut before it got as far as the one before
      */
-    private function reopenAfterCut(StreamInterface $stream, ?RuntimeException $cause): string
+    private function reopenAfterCut(StreamInterface $stream, int $toSkip, ?RuntimeException $cause): string
     {
-        if (!$this->replayCaughtUp()) {
+        if ($toSkip > 0) {
             throw new ApifyClientException(
                 'Log redirection stopped: the reopened log stream was cut again before it reached the last redirected message.',
                 0,
                 $cause
             );
         }
-        $this->replayedUntil = $this->lastRedirectedAt;
-        $this->replaySkipCount = $this->redirectedAtLastTimestamp;
-        // The reopened stream starts with what was redirected already, lines without a timestamp included. If
-        // nothing was, because the cut came in the first line, that text has not been seen yet.
-        $this->lastMessageSkipped = $this->redirectedAnything;
         $stream->close();
         return self::OUTCOME_BROKE_OFF;
-    }
-
-    /** Whether the current stream got at least as far as the stream before it. */
-    private function replayCaughtUp(): bool
-    {
-        return $this->replayedUntil === null || $this->replaySkipCount === 0;
-    }
-
-    /** Whether a message of a reopened stream was redirected before the stream was reopened. */
-    private function isReplayed(string $timestamp): bool
-    {
-        if ($this->replayedUntil === null) {
-            return false;
-        }
-        if ($timestamp < $this->replayedUntil) {
-            return true;
-        }
-        if ($timestamp === $this->replayedUntil && $this->replaySkipCount > 0) {
-            $this->replaySkipCount--;
-            return true;
-        }
-        $this->replayedUntil = null;
-        return false;
-    }
-
-    private function rememberRedirected(string $timestamp): void
-    {
-        if ($timestamp === $this->lastRedirectedAt) {
-            $this->redirectedAtLastTimestamp++;
-        } else {
-            $this->lastRedirectedAt = $timestamp;
-            $this->redirectedAtLastTimestamp = 1;
-        }
     }
 
     /** Splits complete text into messages and hands each one to the sink. */
@@ -289,19 +261,16 @@ final class StreamedLog
         $leading = trim((string) array_shift($parts));
         if ($leading !== '' && !$this->lastMessageSkipped) {
             ($this->sink)($leading);
-            $this->redirectedAnything = true;
         }
 
         for ($i = 0; $i + 1 < count($parts); $i += 2) {
             $timestamp = $parts[$i];
-            $this->lastMessageSkipped = $this->isReplayed($timestamp) || ($this->since !== null && $timestamp < $this->since);
+            $this->lastMessageSkipped = $this->since !== null && $timestamp < $this->since;
             if ($this->lastMessageSkipped) {
                 continue;
             }
             // The original log level is not available, so every message is redirected as it is.
             ($this->sink)(trim($timestamp . $parts[$i + 1]));
-            $this->redirectedAnything = true;
-            $this->rememberRedirected($timestamp);
         }
     }
 

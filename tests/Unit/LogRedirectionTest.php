@@ -328,6 +328,35 @@ $client->actor(\'a1\')->call();
         self::assertCount(2, $transport->received);
     }
 
+    public function testACutInsideALaterLineOfTheOpeningTextLosesNothing(): void
+    {
+        $log = "Starting container\nPulling image\n2024-05-01T10:00:00.000Z a\n";
+        $transport = (new MockTransport())
+            ->queueRawResponse(new Response(200, [], new ScriptedStream(["Starting container\n", 'Pulling im'], new RuntimeException('connection reset'))))
+            ->queueResponse(200, $log)
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
+        $sink = new MessageCollector();
+
+        $this->client($transport)->run('r1')->redirectLog($sink);
+
+        self::assertSame(['Starting container', 'Pulling image', '2024-05-01T10:00:00.000Z a'], $sink->messages);
+    }
+
+    public function testACutInsideAContinuationLineLosesNothing(): void
+    {
+        $log = "2024-05-01T10:00:00.000Z error\n  at f1\n  at f2\n2024-05-01T10:00:01.000Z b\n";
+        $transport = (new MockTransport())
+            ->queueRawResponse(new Response(200, [], new ScriptedStream(["2024-05-01T10:00:00.000Z error\n  at f1\n  at", ' f2'], new RuntimeException('connection reset'))))
+            ->queueResponse(200, $log)
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
+        $sink = new MessageCollector();
+
+        $this->client($transport)->run('r1')->redirectLog($sink);
+
+        // The lines of the message that arrive after its first chunk are redirected as a message of their own.
+        self::assertSame(["2024-05-01T10:00:00.000Z error\n  at f1", 'at f2', '2024-05-01T10:00:01.000Z b'], $sink->messages);
+    }
+
     public function testAReopenedStreamThatEndsCleanlyBeforeCatchingUpStopsTheRedirection(): void
     {
         $transport = (new MockTransport())
