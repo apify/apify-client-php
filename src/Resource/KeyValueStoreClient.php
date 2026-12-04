@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Apify\Client\Resource;
 
-use Apify\Client\Exception\ApifyApiException;
 use Apify\Client\Internal\HttpClientCore;
 use Apify\Client\Internal\Json;
 use Apify\Client\Internal\QueryParams;
@@ -181,17 +180,13 @@ final class KeyValueStoreClient
     {
         $params = new QueryParams();
         ($options ?? new GetRecordOptions())->appendTo($params);
-        try {
-            $response = $this->ctx->streamRawResponse(
-                'records/' . ResourceContext::encodePathSegment($key),
-                $params,
-                $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_LONG)
-            );
-        } catch (ApifyApiException $e) {
-            if (HttpClientCore::isNotFound($e)) {
-                return null;
-            }
-            throw $e;
+        $response = $this->ctx->streamRawResponseOrNull(
+            'records/' . ResourceContext::encodePathSegment($key),
+            $params,
+            $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_LONG)
+        );
+        if ($response === null) {
+            return null;
         }
         $contentType = $response->getHeaderLine('Content-Type');
         return new KeyValueStoreRecordStream($key, $response->getBody(), $contentType === '' ? null : $contentType);

@@ -45,6 +45,7 @@ final class LogRedirectionTest extends TestCase
         $transport = (new MockTransport())
             ->queueResponse(201, self::runBody('READY'))
             ->queueResponse(200, self::LOG)
+            ->queueResponse(200, self::runBody('SUCCEEDED'))
             ->queueResponse(200, self::runBody('SUCCEEDED'));
         $sink = new MessageCollector();
 
@@ -59,8 +60,10 @@ final class LogRedirectionTest extends TestCase
         $paths = self::paths($transport);
         self::assertSame('/actors/a1/runs', explode('?', $paths[0])[0]);
         self::assertSame('/actor-runs/r1/log?stream=1&raw=1', $paths[1]);
-        self::assertStringStartsWith('/actor-runs/r1?waitForFinish=', $paths[2]);
-        self::assertCount(3, $paths);
+        // The run is asked for once the stream ends, to tell a finished log from a cut one.
+        self::assertSame('/actor-runs/r1', $paths[2]);
+        self::assertStringStartsWith('/actor-runs/r1?waitForFinish=', $paths[3]);
+        self::assertCount(4, $paths);
     }
 
     public function testTaskCallRedirectsTheLogToo(): void
@@ -68,6 +71,7 @@ final class LogRedirectionTest extends TestCase
         $transport = (new MockTransport())
             ->queueResponse(201, self::runBody('READY'))
             ->queueResponse(200, "2024-05-01T10:00:00.000Z one\n")
+            ->queueResponse(200, self::runBody('SUCCEEDED'))
             ->queueResponse(200, self::runBody('SUCCEEDED'));
         $sink = new MessageCollector();
 
@@ -130,13 +134,14 @@ final class LogRedirectionTest extends TestCase
         $transport = (new MockTransport())
             ->queueResponse(200, '')
             ->queueResponse(200, self::runBody('RUNNING'))
-            ->queueResponse(200, "2024-05-01T10:00:00.000Z first\n");
+            ->queueResponse(200, "2024-05-01T10:00:00.000Z first\n")
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
         $sink = new MessageCollector();
 
         $this->client($transport)->run('r1')->redirectLog($sink);
 
         self::assertSame(['2024-05-01T10:00:00.000Z first'], $sink->messages);
-        self::assertSame([true, false, true], $transport->streamed);
+        self::assertSame([true, false, true, false], $transport->streamed);
     }
 
     public function testACutStreamIsReopenedAndResumesAfterTheLastRedirectedMessage(): void
@@ -144,7 +149,8 @@ final class LogRedirectionTest extends TestCase
         $log = "2024-05-01T10:00:00.000Z a\n2024-05-01T10:00:00.000Z b\n2024-05-01T10:00:01.000Z c\n";
         $transport = (new MockTransport())
             ->queueRawResponse(new Response(200, [], new ScriptedStream([$log], new RuntimeException('connection reset'))))
-            ->queueResponse(200, $log . "2024-05-01T10:00:02.000Z d\n");
+            ->queueResponse(200, $log . "2024-05-01T10:00:02.000Z d\n")
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
         $sink = new MessageCollector();
 
         $this->client($transport)->run('r1')->redirectLog($sink);
@@ -155,7 +161,7 @@ final class LogRedirectionTest extends TestCase
             '2024-05-01T10:00:01.000Z c',
             '2024-05-01T10:00:02.000Z d',
         ], $sink->messages);
-        self::assertCount(2, $transport->received);
+        self::assertCount(3, $transport->received);
     }
 
     public function testAStreamThatBreaksOffAgainBeforeCatchingUpStopsTheRedirection(): void
@@ -171,9 +177,112 @@ final class LogRedirectionTest extends TestCase
         $this->client($transport)->run('r1')->redirectLog($sink);
     }
 
+    public function testAStreamThatEndsCleanlyWhileTheRunGoesOnIsReopened(): void
+    {
+        $transport = (new MockTransport())
+            ->queueResponse(200, "2024-05-01T10:00:00.000Z a\n2024-05-01T10:00:01.000Z b\n")
+            ->queueResponse(200, self::runBody('RUNNING'))
+            ->queueResponse(200, "2024-05-01T10:00:00.000Z a\n2024-05-01T10:00:01.000Z b\n2024-05-01T10:00:02.000Z c\n")
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
+        $sink = new MessageCollector();
+
+        $this->client($transport)->run('r1')->redirectLog($sink);
+
+        self::assertSame(['2024-05-01T10:00:00.000Z a', '2024-05-01T10:00:01.000Z b', '2024-05-01T10:00:02.000Z c'], $sink->messages);
+        self::assertSame([true, false, true, false], $transport->streamed);
+    }
+
+    public function testWaitSecsBoundsAQuietStream(): void
+    {
+        $transport = (new MockTransport())->queueRawResponse(new Response(200, [], new SilentStream(100_000)));
+        $sink = new MessageCollector();
+
+        $start = microtime(true);
+        $this->client($transport)->run('r1')->redirectLog($sink, null, 1);
+
+        self::assertLessThan(2.5, microtime(true) - $start);
+        self::assertSame([], $sink->messages);
+        self::assertCount(1, $transport->received);
+        // The stream is opened with the time left as its timeout.
+        self::assertGreaterThan(0.0, $transport->timeouts[0]);
+        self::assertLessThanOrEqual(1.0, $transport->timeouts[0]);
+    }
+
+    public function testAReadThatFailsAfterTheDeadlineIsNotACut(): void
+    {
+        $transport = (new MockTransport())->queueRawResponse(new Response(200, [], new SilentStream(1_200_000, new RuntimeException('read timed out'))));
+        $sink = new MessageCollector();
+
+        $this->client($transport)->run('r1')->redirectLog($sink, null, 1);
+
+        self::assertCount(1, $transport->received);
+    }
+
+    public function testCallWaitsOnlyTheTimeThatIsLeftAfterTheRedirection(): void
+    {
+        $transport = (new MockTransport())
+            ->queueResponse(201, self::runBody('READY'))
+            ->queueRawResponse(new Response(200, [], new SilentStream(100_000)))
+            ->queueResponse(200, self::runBody('RUNNING'));
+
+        $run = $this->client($transport)->actor('a1')->call(null, null, 1, log: new MessageCollector());
+
+        self::assertSame('RUNNING', $run->getStatus());
+        self::assertSame('0', explode('waitForFinish=', self::paths($transport)[2])[1]);
+    }
+
+    public function testTheDefaultTargetWritesPrefixedLinesToStderr(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $script = tempnam(sys_get_temp_dir(), 'apify_log_');
+        self::assertNotFalse($script);
+        $run = static fn (string $status): string => var_export(self::runBody($status), true);
+        $program = '<?php
+require ' . var_export($root . '/vendor/autoload.php', true) . ';
+$transport = (new Apify\Client\Tests\Unit\MockTransport())
+    ->queueResponse(201, ' . $run('READY') . ')
+    ->queueResponse(200, ' . $run('RUNNING') . ')
+    ->queueResponse(200, \'{"data":{"id":"a1","name":"my-actor"}}\')
+    ->queueResponse(200, "2024-05-01T10:00:00.000Z hello\n")
+    ->queueResponse(200, ' . $run('SUCCEEDED') . ')
+    ->queueResponse(200, ' . $run('SUCCEEDED') . ');
+$client = new Apify\Client\ApifyClient(token: \'t\', maxRetries: 0, httpClient: $transport);
+$client->actor(\'a1\')->call();
+';
+        try {
+            file_put_contents($script, $program);
+            $process = proc_open([PHP_BINARY, $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+            self::assertIsResource($process);
+            $stdout = stream_get_contents($pipes[1]);
+            $stderr = stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $exit = proc_close($process);
+
+            self::assertSame(0, $exit, (string) $stderr);
+            self::assertStringContainsString("my-actor runId:r1 -> 2024-05-01T10:00:00.000Z hello\n", (string) $stderr);
+            self::assertStringNotContainsString('hello', (string) $stdout);
+        } finally {
+            unlink($script);
+        }
+    }
+
+    public function testSinceAlsoSkipsTheContinuationOfASkippedMessage(): void
+    {
+        $chunks = ["2024-05-01T10:00:00.000Z old error\n", "    at oldFrame()\n2024-05-01T10:00:02.000Z new\n"];
+        $transport = (new MockTransport())
+            ->queueRawResponse(new Response(200, [], new ScriptedStream($chunks)))
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
+        $sink = new MessageCollector();
+
+        $this->client($transport)->run('r1')->redirectLog($sink, new DateTimeImmutable('2024-05-01T10:00:01Z'));
+
+        self::assertSame(['2024-05-01T10:00:02.000Z new'], $sink->messages);
+    }
+
     public function testSinceSkipsOlderMessages(): void
     {
-        $transport = (new MockTransport())->queueResponse(200, self::LOG);
+        $transport = (new MockTransport())->queueResponse(200, self::LOG)->queueResponse(200, self::runBody('SUCCEEDED'));
         $sink = new MessageCollector();
 
         $this->client($transport)->run('r1')->redirectLog($sink, new DateTimeImmutable('2024-05-01T10:00:01Z'));
@@ -184,7 +293,9 @@ final class LogRedirectionTest extends TestCase
     public function testALineWithoutATimestampInALaterChunkIsRedirectedAsItIs(): void
     {
         $chunks = ["2024-05-01T10:00:00.000Z first\n", "  more of first\n2024-05-01T10:00:01.000Z second\n"];
-        $transport = (new MockTransport())->queueRawResponse(new Response(200, [], new ScriptedStream($chunks)));
+        $transport = (new MockTransport())
+            ->queueRawResponse(new Response(200, [], new ScriptedStream($chunks)))
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
         $sink = new MessageCollector();
 
         $this->client($transport)->run('r1')->redirectLog($sink);
@@ -195,7 +306,9 @@ final class LogRedirectionTest extends TestCase
     public function testAMessageThatEndsInTheMiddleOfAChunkIsJoinedWithItsRest(): void
     {
         $chunks = ['2024-05-01T10:00:00.000Z fir', "st\n2024-05-01T10:00:01.000Z second"];
-        $transport = (new MockTransport())->queueRawResponse(new Response(200, [], new ScriptedStream($chunks)));
+        $transport = (new MockTransport())
+            ->queueRawResponse(new Response(200, [], new ScriptedStream($chunks)))
+            ->queueResponse(200, self::runBody('SUCCEEDED'));
         $sink = new MessageCollector();
 
         $this->client($transport)->run('r1')->redirectLog($sink);
@@ -310,6 +423,92 @@ final class ScriptedStream implements StreamInterface
         if ($this->chunks !== []) {
             return (string) array_shift($this->chunks);
         }
+        if ($this->thenFail !== null) {
+            throw $this->thenFail;
+        }
+        return '';
+    }
+
+    public function getContents(): string
+    {
+        return '';
+    }
+
+    public function getMetadata(?string $key = null)
+    {
+        return $key === null ? [] : null;
+    }
+}
+
+/** A readable stream that has nothing to deliver: each read waits, then returns nothing or fails. */
+final class SilentStream implements StreamInterface
+{
+    public function __construct(private int $waitMicros, private ?Throwable $thenFail = null)
+    {
+    }
+
+    public function __toString(): string
+    {
+        return '';
+    }
+
+    public function close(): void
+    {
+    }
+
+    public function detach()
+    {
+        return null;
+    }
+
+    public function getSize(): ?int
+    {
+        return null;
+    }
+
+    public function tell(): int
+    {
+        return 0;
+    }
+
+    public function eof(): bool
+    {
+        return false;
+    }
+
+    public function isSeekable(): bool
+    {
+        return false;
+    }
+
+    public function seek(int $offset, int $whence = SEEK_SET): void
+    {
+        throw new RuntimeException('not seekable');
+    }
+
+    public function rewind(): void
+    {
+        throw new RuntimeException('not seekable');
+    }
+
+    public function isWritable(): bool
+    {
+        return false;
+    }
+
+    public function write(string $string): int
+    {
+        throw new RuntimeException('not writable');
+    }
+
+    public function isReadable(): bool
+    {
+        return true;
+    }
+
+    public function read(int $length): string
+    {
+        usleep($this->waitMicros);
         if ($this->thenFail !== null) {
             throw $this->thenFail;
         }

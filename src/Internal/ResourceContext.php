@@ -424,8 +424,16 @@ final class ResourceContext
      */
     public function streamRawOrNull(string $subPath, QueryParams $params, float $timeoutSecs): ?StreamInterface
     {
+        return $this->streamRawResponseOrNull($subPath, $params, $timeoutSecs)?->getBody();
+    }
+
+    /**
+     * Like {@see streamRawResponse()}, but returns {@code null} if the resource is not found (see {@see getRaw()}).
+     */
+    public function streamRawResponseOrNull(string $subPath, QueryParams $params, float $timeoutSecs): ?ResponseInterface
+    {
         try {
-            return $this->streamRaw($subPath, $params, $timeoutSecs);
+            return $this->streamRawResponse($subPath, $params, $timeoutSecs);
         } catch (ApifyApiException $e) {
             if (HttpClientCore::isNotFound($e) && $this->swallowsNotFound($subPath)) {
                 return null;
