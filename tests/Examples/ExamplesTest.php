@@ -71,6 +71,9 @@ final class ExamplesTest extends TestCase
             self::fail('no standalone program in docs/examples.md');
         }
 
+        // The program must call the API that the tests target, not always production.
+        self::assertStringContainsString("getenv('APIFY_API_URL')", $matches[1]);
+
         $program = tempnam(sys_get_temp_dir(), 'apify_example_');
         self::assertNotFalse($program);
         try {

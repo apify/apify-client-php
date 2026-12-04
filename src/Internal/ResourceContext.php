@@ -409,32 +409,28 @@ final class ResourceContext
     }
 
     /**
-     * Opens a streaming GET and returns the body, which is read incrementally. It is not retried, and an error
-     * status is thrown as the matching {@see ApifyApiException}.
+     * Opens a streaming GET and returns the body, which is read incrementally. Opening it follows the retry
+     * policy of any request, so a rate limit, a server error, or a transport error before the body starts is
+     * retried. A failure after the body has started is not. An error status is thrown as the matching
+     * {@see ApifyApiException}, with the error body read into it.
      */
-    public function streamRaw(string $subPath, QueryParams $params): StreamInterface
+    public function streamRaw(string $subPath, QueryParams $params, ?float $timeoutSecs = null): StreamInterface
     {
-        return $this->streamRawResponse($subPath, $params)->getBody();
+        return $this->streamRawResponse($subPath, $params, $timeoutSecs)->getBody();
     }
 
     /**
      * Like {@see streamRaw()}, but returns the whole response, for its headers.
      */
-    public function streamRawResponse(string $subPath, QueryParams $params): ResponseInterface
+    public function streamRawResponse(string $subPath, QueryParams $params, ?float $timeoutSecs = null): ResponseInterface
     {
         $url = $this->mergedParams($params)->applyToUrl($this->subUrl($subPath));
-        $response = $this->http->stream($url);
-        if ($response->getStatusCode() >= HttpClientCore::MAX_SUCCESS_STATUS) {
-            $body = (string) $response->getBody();
-            throw HttpClientCore::buildApiError(
-                $response->getStatusCode(),
-                $body,
-                1,
-                'GET',
-                UrlParts::pathAndQuery($url)
-            );
-        }
-        return $response;
+        return $this->http->call(
+            'GET',
+            $url,
+            timeoutSecs: $this->effectiveTimeout($timeoutSecs),
+            policy: new RequestPolicy(stream: true)
+        );
     }
 
     /**

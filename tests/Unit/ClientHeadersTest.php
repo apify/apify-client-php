@@ -55,6 +55,29 @@ final class ClientHeadersTest extends TestCase
         self::assertSame('application/octet-stream', $transport->lastRequest()->getHeaderLine('Content-Type'));
     }
 
+    public function testAuthorizationHeaderReplacesTheTokenOnAnApiRequest(): void
+    {
+        $transport = (new MockTransport())->queueResponse(200, '{"data":{}}');
+        $this->client($transport, ['authorization' => 'Bearer other'])->actor('a1')->get();
+
+        self::assertSame(['Bearer other'], $transport->lastRequest()->getHeader('Authorization'));
+        self::assertFalse($transport->lastRequest()->hasHeader('X-Apify-Authorization'));
+    }
+
+    public function testAuthorizationHeaderDoesNotReachAnActorServer(): void
+    {
+        $transport = (new MockTransport())
+            ->queueResponse(200, '{"data":{"id":"a1","standbyUrl":"https://jane--my-actor.apify.actor"}}')
+            ->queueResponse(200, 'ok');
+
+        $this->client($transport, ['Authorization' => 'Bearer api-secret'])->actor('a1')->server()->request('/');
+
+        $request = $transport->lastRequest();
+        self::assertStringStartsWith('https://jane--my-actor.apify.actor', (string) $request->getUri());
+        self::assertFalse($request->hasHeader('Authorization'));
+        self::assertSame(['Bearer api-secret'], $request->getHeader('X-Apify-Authorization'));
+    }
+
     public function testNoHeadersByDefault(): void
     {
         $transport = (new MockTransport())->queueResponse(200, '{"data":{}}');

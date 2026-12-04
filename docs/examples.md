@@ -24,7 +24,11 @@ require 'vendor/autoload.php';
 use Apify\Client\ApifyClient;
 use Apify\Client\Exception\ApifyApiException;
 
-$client = new ApifyClient(getenv('APIFY_TOKEN') ?: 'my-api-token');
+// APIFY_API_URL is optional. It points the client at another API, such as a staging stack.
+$client = new ApifyClient(
+    token: getenv('APIFY_TOKEN') ?: 'my-api-token',
+    baseUrl: getenv('APIFY_API_URL') ?: 'https://api.apify.com',
+);
 
 try {
     // Run a Store Actor and wait up to 120 seconds for it to finish.

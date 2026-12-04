@@ -139,8 +139,8 @@ final class DatasetClient
     }
 
     /**
-     * Opens a stream of the items in a format, so a large export can be read in chunks. The stream is not
-     * retried.
+     * Opens a stream of the items in a format, so a large export can be read in chunks. Opening the stream is
+     * retried like any request, but a failure while the body is being read is not.
      *
      * This is a separate method from {@see downloadItems()}, since a PHP method cannot change its return type
      * with an option.
@@ -148,11 +148,12 @@ final class DatasetClient
     public function streamItems(
         DownloadItemsFormat $format,
         ?DatasetDownloadOptions $options = null,
+        int|float|string|null $timeoutSecs = null,
     ): StreamInterface {
         $params = new QueryParams();
         $params->addString('format', $format->value);
         ($options ?? new DatasetDownloadOptions())->appendTo($params);
-        return $this->ctx->streamRaw('items', $params);
+        return $this->ctx->streamRaw('items', $params, $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_LONG));
     }
 
     /**

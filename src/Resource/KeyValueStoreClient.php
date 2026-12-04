@@ -173,15 +173,20 @@ final class KeyValueStoreClient
 
     /**
      * Opens a record as a stream, so a large record can be read in chunks, or returns {@code null} if it does not
-     * exist. The stream is not retried. This is a separate method from {@see getRecord()}, since a PHP method
-     * cannot change its return type with an option.
+     * exist. Opening the stream is retried like any request, but a failure while the body is being read is not.
+     * This is a separate method from {@see getRecord()}, since a PHP method cannot change its return type with an
+     * option.
      */
-    public function streamRecord(string $key, ?GetRecordOptions $options = null): ?KeyValueStoreRecordStream
+    public function streamRecord(string $key, ?GetRecordOptions $options = null, int|float|string|null $timeoutSecs = null): ?KeyValueStoreRecordStream
     {
         $params = new QueryParams();
         ($options ?? new GetRecordOptions())->appendTo($params);
         try {
-            $response = $this->ctx->streamRawResponse('records/' . ResourceContext::encodePathSegment($key), $params);
+            $response = $this->ctx->streamRawResponse(
+                'records/' . ResourceContext::encodePathSegment($key),
+                $params,
+                $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_LONG)
+            );
         } catch (ApifyApiException $e) {
             if (HttpClientCore::isNotFound($e)) {
                 return null;

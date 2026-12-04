@@ -40,7 +40,7 @@ $publicProfile = $client->user('some-username')->get();
 ## Logs — `$client->log($buildOrRunId)`
 
 - `get(?LogOptions $options = null): ?string`: the log as text, with the exact bytes the API sent.
-- `stream(?LogOptions $options = null): StreamInterface`: a live stream of the log.
+- `stream(?LogOptions $options = null, int|float|string|null $timeoutSecs = null): StreamInterface`: a live stream of the log. Opening the stream is retried like any request, and a failure while the log is being read is not.
 
 ```php
 $log = $client->log('RUN_OR_BUILD_ID')->get(new LogOptions(raw: true));

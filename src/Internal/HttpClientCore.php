@@ -224,13 +224,6 @@ final class HttpClientCore
         return null;
     }
 
-    /** Opens a streaming response. Makes a single attempt. */
-    public function stream(string $url): ResponseInterface
-    {
-        $request = $this->buildRequest('GET', $url, null, '', [], RequestPolicy::AUTHORIZATION_HEADER);
-        return $this->transport->sendStreaming($request, $this->retry->timeoutSecs);
-    }
-
     /**
      * Builds a PSR-7 request with the token, User-Agent, client-wide headers, content type, and extra headers.
      *
@@ -251,7 +244,10 @@ final class HttpClientCore
             $request = $request->withHeader($authorizationHeader, 'Bearer ' . $this->token);
         }
         foreach ($this->headers as $name => $value) {
-            $request = $request->withHeader($name, $value);
+            // A client-wide token header replaces the built-in one, so it must go where the built-in one goes. Sent
+            // as it is to an Actor server, it would hand the API credential to the Actor, which is third-party code.
+            $isTokenHeader = strcasecmp($name, RequestPolicy::AUTHORIZATION_HEADER) === 0;
+            $request = $request->withHeader($isTokenHeader ? $authorizationHeader : $name, $value);
         }
         if ($contentType !== '') {
             $request = $request->withHeader('Content-Type', $contentType);

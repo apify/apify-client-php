@@ -14,9 +14,9 @@ use PHPUnit\Framework\TestCase;
 /** Tests of {@see \Apify\Client\Resource\DatasetClient::streamItems()}. */
 final class DatasetStreamItemsTest extends TestCase
 {
-    private function client(MockTransport $transport): ApifyClient
+    private function client(MockTransport $transport, int $maxRetries = 8): ApifyClient
     {
-        return new ApifyClient(token: 't', minDelayBetweenRetriesMillis: 1, timeoutSecs: 5, httpClient: $transport);
+        return new ApifyClient(token: 't', maxRetries: $maxRetries, minDelayBetweenRetriesMillis: 1, timeoutSecs: 5, httpClient: $transport);
     }
 
     public function testStreamItemsRequestsSameUrlAsDownloadItems(): void
@@ -34,19 +34,27 @@ final class DatasetStreamItemsTest extends TestCase
         self::assertStringContainsString('bom=1', $uri);
     }
 
-    public function testStreamItemsUsesStreamingTransportNotRetrying(): void
+    public function testStreamItemsRetriesOpeningTheStreamThenThrowsTheError(): void
     {
-        // A server error on a streamed request must surface immediately (streaming bypasses retries),
-        // unlike the buffered downloadItems()/get() calls, which retry 5xx responses.
+        $body = Json::encode(['error' => ['type' => 'internal-error', 'message' => 'boom']]);
         $transport = (new MockTransport())
-            ->queueResponse(500, Json::encode(['error' => ['type' => 'internal-error', 'message' => 'boom']]));
+            ->queueResponse(500, $body)
+            ->queueResponse(200, '[]')
+            ->queueResponse(500, $body)
+            ->queueResponse(500, $body)
+            ->queueResponse(500, $body);
+
+        $stream = $this->client($transport)->dataset('ds1')->streamItems(DownloadItemsFormat::JSON);
+        self::assertSame('[]', (string) $stream);
+        self::assertSame(2, $transport->callCount());
+        self::assertSame([true, true], $transport->streamed);
 
         try {
-            $this->client($transport)->dataset('ds1')->streamItems(DownloadItemsFormat::JSON);
+            $this->client($transport, 2)->dataset('ds1')->streamItems(DownloadItemsFormat::JSON);
             self::fail('expected ApifyApiException');
         } catch (ApifyApiException $e) {
             self::assertSame(500, $e->getStatusCode());
-            self::assertSame(1, $transport->callCount());
+            self::assertSame(5, $transport->callCount());
         }
     }
 }

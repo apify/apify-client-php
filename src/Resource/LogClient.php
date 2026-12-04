@@ -52,12 +52,15 @@ final class LogClient
         return $response === null ? null : (string) $response->getBody();
     }
 
-    /** Opens a stream of the log, to follow it while the run produces it. The stream is not retried. */
-    public function stream(?LogOptions $options = null): StreamInterface
+    /**
+     * Opens a stream of the log, to follow it while the run produces it. Opening the stream is retried like any
+     * request, but a failure while the log is being read is not.
+     */
+    public function stream(?LogOptions $options = null, int|float|string|null $timeoutSecs = null): StreamInterface
     {
         $params = new QueryParams();
         $params->addBool('stream', true);
         ($options ?? new LogOptions())->appendTo($params);
-        return $this->ctx->streamRaw('', $params);
+        return $this->ctx->streamRaw('', $params, $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_LONG));
     }
 }

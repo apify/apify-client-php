@@ -13,9 +13,9 @@ use PHPUnit\Framework\TestCase;
 /** Tests of {@see \Apify\Client\Resource\KeyValueStoreClient::streamRecord()}. */
 final class KeyValueStoreStreamRecordTest extends TestCase
 {
-    private function client(MockTransport $transport): ApifyClient
+    private function client(MockTransport $transport, int $maxRetries = 8): ApifyClient
     {
-        return new ApifyClient(token: 't', minDelayBetweenRetriesMillis: 1, timeoutSecs: 5, httpClient: $transport);
+        return new ApifyClient(token: 't', maxRetries: $maxRetries, minDelayBetweenRetriesMillis: 1, timeoutSecs: 5, httpClient: $transport);
     }
 
     public function testStreamRecordReturnsTheBytesAndContentType(): void
@@ -52,17 +52,41 @@ final class KeyValueStoreStreamRecordTest extends TestCase
         self::assertNull($this->client($transport)->keyValueStore('s1')->streamRecord('missing'));
     }
 
-    public function testStreamRecordThrowsOtherErrorsWithoutRetrying(): void
+    public function testStreamRecordRetriesOpeningTheStreamOnAServerError(): void
     {
         $transport = (new MockTransport())
-            ->queueResponse(500, Json::encode(['error' => ['type' => 'internal-error', 'message' => 'boom']]));
+            ->queueResponse(500, Json::encode(['error' => ['type' => 'internal-error', 'message' => 'boom']]))
+            ->queueError()
+            ->queueResponse(200, 'raw bytes');
+
+        $record = $this->client($transport)->keyValueStore('s1')->streamRecord('k');
+
+        self::assertNotNull($record);
+        self::assertSame('raw bytes', (string) $record->getStream());
+        self::assertSame(3, $transport->callCount());
+        self::assertSame([true, true, true], $transport->streamed);
+    }
+
+    public function testStreamRecordThrowsTheErrorOnceTheRetriesRunOut(): void
+    {
+        $body = Json::encode(['error' => ['type' => 'internal-error', 'message' => 'boom']]);
+        $transport = (new MockTransport())->queueResponse(500, $body)->queueResponse(500, $body)->queueResponse(500, $body);
 
         try {
-            $this->client($transport)->keyValueStore('s1')->streamRecord('k');
+            $this->client($transport, 2)->keyValueStore('s1')->streamRecord('k');
             self::fail('expected ApifyApiException');
         } catch (ApifyApiException $e) {
             self::assertSame(500, $e->getStatusCode());
-            self::assertSame(1, $transport->callCount());
+            self::assertSame('boom', $e->getApiMessage());
+            self::assertSame(3, $transport->callCount());
         }
+    }
+
+    public function testStreamRecordTakesTheTimeoutOfTheCall(): void
+    {
+        $transport = (new MockTransport())->queueResponse(200, 'x');
+        $this->client($transport)->keyValueStore('s1')->streamRecord('k', null, 7);
+
+        self::assertSame([7.0], $transport->timeouts);
     }
 }

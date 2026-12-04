@@ -10,6 +10,8 @@
 - Documented that a signed public URL of a dataset or key-value store grants access to all items or keys, and that the options only set the default response.
 - Added the `headers` argument of `ApifyClient`, which sends headers with every request (apify/apify-client-js#1058).
 - Added `keyValueStore()->streamRecord()`, which reads a record as a stream, and the `$timeoutSecs` argument of `task()->publish()` and `unpublish()`.
+- `streamRecord()`, `dataset()->streamItems()`, and `log()->stream()` take `$timeoutSecs` and retry opening the stream like any request.
+- A client-wide `Authorization` header is sent as `X-Apify-Authorization` to an Actor server, so the Actor never receives it.
 - Corrected the description of `includeUnrunnableActors` and documented the constructor arguments, the transport contract, and the other public methods that the docs missed.
 - Raised PHPStan to level 9 and added an integration test for `user($id)->get()`.
 

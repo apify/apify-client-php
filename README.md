@@ -67,7 +67,7 @@ $configured = new ApifyClient(
 | `timeoutMaxSecs` | `timeoutSecs` | Cap on the timeout of any attempt, per-call overrides, and growth across retries included. |
 | `compression` | `null` (brotli, else gzip) | Request body compression: `'brotli'`, `'gzip'`, `'zstd'`, or a custom `HttpCompressorInterface`, see [HTTP compression](#http-compression). |
 | `userAgentSuffix` | `null` | Suffix appended to the `User-Agent` header. |
-| `headers` | `[]` | Headers sent with every request, for example an integration marker. They replace the built-in `User-Agent` and token headers, and a header a call sets for itself, such as `Content-Type`, replaces them. |
+| `headers` | `[]` | Headers sent with every request, for example an integration marker. They replace the built-in `User-Agent` and token headers, and a header a call sets for itself, such as `Content-Type`, replaces them. A client-wide `Authorization` header is sent as `X-Apify-Authorization` to an Actor server, so the Actor never receives it. |
 | `httpClient` | Guzzle | The transport, an `Apify\Client\Http\HttpClientInterface`, see [Replaceable HTTP transport](#replaceable-http-transport). |
 | `requestFactory` | Guzzle's | The PSR-17 `RequestFactoryInterface` that builds the requests. |
 | `streamFactory` | Guzzle's | The PSR-17 `StreamFactoryInterface` that builds the request bodies. |
