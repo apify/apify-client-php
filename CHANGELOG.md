@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1
+
+- Synced with Apify OpenAPI spec `v2-2026-12-04T092717Z`: the published specification is unchanged in content, the new version only reflects a documentation-rendering change that leaves the `ErrorType` enum in place. No change to the public interface.
+
 ## 0.15.0
 
 - Synced with Apify OpenAPI spec `v2-2026-12-03T122505Z`: the API dropped the Store `allowsAgenticUsers` filter.
