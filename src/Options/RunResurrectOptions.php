@@ -17,7 +17,7 @@ final class RunResurrectOptions
         /**
          * The run timeout in seconds.
          *
-         * @deprecated use {@see $runTimeoutSecs}, the name the reference client uses. It wins when both are set.
+         * @deprecated use {@see $runTimeoutSecs}, which wins when both are set.
          */
         public readonly ?int $timeoutSecs = null,
         /** Maximum number of dataset items to charge (pay-per-result Actors). */
@@ -26,7 +26,7 @@ final class RunResurrectOptions
         public readonly ?float $maxTotalChargeUsd = null,
         /** If {@code true}, restart the run if it fails. */
         public readonly ?bool $restartOnError = null,
-        /** The run timeout in seconds. */
+        /** The run timeout in seconds. By default the run keeps the timeout of the run being resurrected. */
         public readonly ?int $runTimeoutSecs = null,
     ) {
     }

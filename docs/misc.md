@@ -28,7 +28,7 @@ foreach ($client->store()->iterate(new StoreListOptions(category: 'AI_AND_ML'), 
 
 - `get(): ?User`: the private account details, such as the plan and email, are in `toArray()` for `me()` and for a user ID fetched with a token of that account. A token with limited permissions never gets them, and `me()` omits `plan`, `email` and `profile` when called from an Actor run. With a proxy password as the token, the API returns only `plan.availableProxyGroups`, `effectivePlatformFeatures` and `isPaying`, so `getId()` and `getUsername()` are `null`.
 - `monthlyUsage(?string $date = null): array`: the monthly usage of the cycle that contains `$date` (`YYYY-MM-DD`), by default the current month.
-- `limits(): array`, `updateLimits(mixed $newLimits): void`: the account limits. `updateLimits()` takes `maxMonthlyUsageUsd`, the hard limit on the monthly platform usage in USD, and `dataRetentionDays`, after which unnamed storages and Actor runs are deleted (on the Free plan, the 10 most recent runs are kept for up to 4 months; see [Data retention](https://docs.apify.com/storage#data-retention)). These three methods work for `me()` and for any user ID the token may access.
+- `limits(): array`, `updateLimits(mixed $newLimits): void`: the account limits. `updateLimits()` takes `maxMonthlyUsageUsd`, the hard limit on the monthly platform usage in USD, and `dataRetentionDays`, the number of days after which unnamed storages and Actor runs are deleted (on the Free plan, the 10 most recent runs are kept for up to 4 months; see [Data retention](https://docs.apify.com/storage#data-retention)). These three methods work for `me()` and for any user ID the token may access.
 
 ```php
 $me = $client->me()->get();

@@ -186,7 +186,7 @@ For `run()->resurrect()`.
 | `maxItems` | `?int` | Max dataset items to charge (pay-per-result Actors). |
 | `maxTotalChargeUsd` | `?float` | Max total charge in USD (pay-per-event Actors). |
 | `restartOnError` | `?bool` | Restart the run if it fails. |
-| `runTimeoutSecs` | `?int` | Run timeout in seconds. Wins over the deprecated `timeoutSecs`. |
+| `runTimeoutSecs` | `?int` | Run timeout in seconds. By default the run keeps the timeout of the run being resurrected. Wins over the deprecated `timeoutSecs`. |
 
 ### `RunChargeOptions`
 For `run()->charge()` (pay-per-event Actors). `eventName` is **required**.

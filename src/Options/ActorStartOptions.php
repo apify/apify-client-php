@@ -23,7 +23,7 @@ final class ActorStartOptions
         /**
          * Timeout for the run in seconds (0 means no timeout).
          *
-         * @deprecated use {@see $runTimeoutSecs}, the name the reference client uses. It wins when both are set.
+         * @deprecated use {@see $runTimeoutSecs}, which wins when both are set.
          */
         public readonly ?int $timeoutSecs = null,
         /** Maximum seconds to wait server-side for the run to finish (max 60). */
