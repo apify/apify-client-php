@@ -146,7 +146,7 @@ For `actor()->start()` / `actor()->call()`.
 |---|---|---|
 | `build` | `?string` | Tag or number of the build to run (e.g. `latest`, `0.1.2`). |
 | `memoryMbytes` | `?int` | Memory in megabytes allocated for the run. |
-| `timeoutSecs` | `?int` | Run timeout in seconds (`0` means no timeout). |
+| `timeoutSecs` | `?int` | Deprecated: use `runTimeoutSecs`. |
 | `waitForFinish` | `?int` | Max seconds to wait server-side for the run to finish (max 60). |
 | `maxItems` | `?int` | Max number of dataset items to charge (pay-per-result Actors). |
 | `maxTotalChargeUsd` | `?float` | Max total charge in USD (pay-per-event Actors). |
@@ -155,11 +155,12 @@ For `actor()->start()` / `actor()->call()`.
 | `forcePermissionLevel` | `?string` | Override the Actor's permission level (`LIMITED_PERMISSIONS`/`FULL_PERMISSIONS`). |
 | `webhooks` | `array\|null` | Ad-hoc webhooks to attach to the run (base64-encoded before sending). |
 | `waitForResources` | `bool\|int\|null` | Retry the start every 10s while the account lacks resources for the run (`true` = retry until it starts, `int` = stop after that many seconds). |
+| `runTimeoutSecs` | `?int` | Run timeout in seconds (`0` means no timeout). Wins over the deprecated `timeoutSecs`. |
 
 ### `TaskStartOptions`
 For `task()->start()` / `task()->call()`. Same fields as `ActorStartOptions` except it has no
-`contentType` or `forcePermissionLevel`: `build`, `memoryMbytes`, `timeoutSecs`, `waitForFinish`,
-`maxItems`, `maxTotalChargeUsd`, `restartOnError`, `webhooks`, `waitForResources`.
+`contentType` or `forcePermissionLevel`: `build`, `memoryMbytes`, `timeoutSecs` (deprecated), `waitForFinish`,
+`maxItems`, `maxTotalChargeUsd`, `restartOnError`, `webhooks`, `waitForResources`, `runTimeoutSecs`.
 
 ### `ValidateInputOptions`
 For `actor()->validateInput()`.
@@ -181,10 +182,11 @@ For `run()->resurrect()`.
 |---|---|---|
 | `build` | `?string` | Tag or number of the build to resurrect with. |
 | `memoryMbytes` | `?int` | Memory in megabytes to allocate. |
-| `timeoutSecs` | `?int` | Run timeout in seconds. |
+| `timeoutSecs` | `?int` | Deprecated: use `runTimeoutSecs`. |
 | `maxItems` | `?int` | Max dataset items to charge (pay-per-result Actors). |
 | `maxTotalChargeUsd` | `?float` | Max total charge in USD (pay-per-event Actors). |
 | `restartOnError` | `?bool` | Restart the run if it fails. |
+| `runTimeoutSecs` | `?int` | Run timeout in seconds. Wins over the deprecated `timeoutSecs`. |
 
 ### `RunChargeOptions`
 For `run()->charge()` (pay-per-event Actors). `eventName` is **required**.

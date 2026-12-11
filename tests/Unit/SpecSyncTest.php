@@ -103,7 +103,13 @@ final class SpecSyncTest extends TestCase
             ->queueResponse(200, Json::encode(['data' => []]));
         $client = new ApifyClient(token: 't', httpClient: $transport);
 
-        self::assertSame($entries, $client->schedule('s1')->getLog());
+        $log = $client->schedule('s1')->getLog();
+        self::assertCount(2, $log);
+        self::assertSame('Schedule invoked', $log[0]->getMessage());
+        self::assertSame('INFO', $log[0]->getLevel());
+        self::assertSame('2026-10-01T10:00:00.000Z', $log[0]->getCreatedAt());
+        self::assertSame('ERROR', $log[1]->getLevel());
+        self::assertSame($entries[1], $log[1]->toArray());
         self::assertSame([], $client->schedule('s1')->getLog());
         self::assertStringEndsWith('/v2/schedules/s1/log', (string) $transport->lastRequest()->getUri());
         // The schedule log is read with the medium tier (30s by default), not the long download tier.

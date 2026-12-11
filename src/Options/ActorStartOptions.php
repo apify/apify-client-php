@@ -20,7 +20,11 @@ final class ActorStartOptions
         public readonly ?string $build = null,
         /** Memory in megabytes allocated for the run. */
         public readonly ?int $memoryMbytes = null,
-        /** Timeout for the run in seconds (0 means no timeout). */
+        /**
+         * Timeout for the run in seconds (0 means no timeout).
+         *
+         * @deprecated use {@see $runTimeoutSecs}, the name the reference client uses. It wins when both are set.
+         */
         public readonly ?int $timeoutSecs = null,
         /** Maximum seconds to wait server-side for the run to finish (max 60). */
         public readonly ?int $waitForFinish = null,
@@ -50,6 +54,8 @@ final class ActorStartOptions
          * so {@code true} retries it forever.
          */
         public readonly bool|int|null $waitForResources = null,
+        /** Timeout for the run in seconds (0 means no timeout). If not set, the default timeout of the Actor applies. */
+        public readonly ?int $runTimeoutSecs = null,
     ) {
     }
 
@@ -66,7 +72,7 @@ final class ActorStartOptions
     {
         $q->addString('build', $this->build)
             ->addInt('memory', $this->memoryMbytes)
-            ->addInt('timeout', $this->timeoutSecs)
+            ->addInt('timeout', $this->runTimeoutSecs ?? $this->timeoutSecs)
             ->addInt('waitForFinish', $this->waitForFinish)
             ->addInt('maxItems', $this->maxItems)
             ->addFloat('maxTotalChargeUsd', $this->maxTotalChargeUsd)

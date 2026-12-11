@@ -210,7 +210,7 @@ final class ActorRunIntegrationTest extends IntegrationTestCase
         try {
             $run = $client->actor($actorId)->start(null, new ActorStartOptions(
                 memoryMbytes: self::METAMORPH_RUN_MEMORY_MBYTES,
-                timeoutSecs: self::METAMORPH_RUN_TIMEOUT_SECS,
+                runTimeoutSecs: self::METAMORPH_RUN_TIMEOUT_SECS,
             ));
             $runId = (string) $run->getId();
             $runClient = $client->run($runId);

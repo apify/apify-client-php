@@ -79,8 +79,9 @@ final class ScheduleIntegrationTest extends IntegrationTestCase
             // A fresh schedule may have no invocations yet (an empty list), which is a valid result;
             // any entry it does have carries the documented fields.
             foreach ($schedule->getLog() as $entry) {
-                self::assertArrayHasKey('message', $entry);
-                self::assertArrayHasKey('createdAt', $entry);
+                self::assertNotNull($entry->getMessage());
+                self::assertNotNull($entry->getLevel());
+                self::assertNotNull($entry->getCreatedAt());
             }
         } finally {
             $client->schedule((string) $sch->getId())->delete();
