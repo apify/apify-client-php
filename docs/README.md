@@ -86,7 +86,7 @@ $actions = $schedule?->toArray()['actions'] ?? null;
 Some methods return a decoded JSON value instead of a model, usually an associative array. `getInput()` returns
 whatever JSON value was stored.
 
-- Read: `me()->monthlyUsage(...)`, `me()->limits()`, `schedule($id)->getLog()`, `task($id)->getInput()`,
+- Read: `me()->monthlyUsage(...)`, `me()->limits()`, `task($id)->getInput()`,
   `build($id)->getOpenApiDefinition()` and `dataset($id)->getStatistics()`. The request queue operations
   `listRequests`, `listAndLockHead`, `prolongRequestLock`, `unlockRequests`, and `batchDeleteRequests` return
   [models](models.md).
