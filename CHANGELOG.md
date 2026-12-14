@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0
+
+- Synced with Apify OpenAPI spec `v2-2026-12-11T143942Z`: the `dataRetentionDays` description changed.
+- Added `runTimeoutSecs` to `ActorStartOptions`, `TaskStartOptions`, and `RunResurrectOptions`, the name the reference client uses for the run timeout. `timeoutSecs` of these options is deprecated and still works, and `runTimeoutSecs` wins when both are set.
+- **Breaking:** `schedule()->getLog()` returns `ScheduleLogEntry` objects (`getMessage()`, `getLevel()`, `getCreatedAt()`) instead of arrays, as the reference client types it.
+- Documented the `maxMonthlyUsageUsd` and `dataRetentionDays` fields of `updateLimits()`.
+
 ## 0.15.0
 
 - Synced with Apify OpenAPI spec `v2-2026-12-03T122505Z`: the API dropped the Store `allowsAgenticUsers` filter.

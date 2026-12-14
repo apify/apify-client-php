@@ -14,6 +14,7 @@ use Apify\Client\Options\RequestQueueClientOptions;
 use Apify\Client\Options\RunChargeOptions;
 use Apify\Client\Options\RunResurrectOptions;
 use Apify\Client\Options\SetRecordOptions;
+use Apify\Client\Options\TaskStartOptions;
 use Apify\Client\Options\ValidateInputOptions;
 use PHPUnit\Framework\TestCase;
 
@@ -120,6 +121,41 @@ final class RequestShapeTest extends TestCase
         self::assertStringContainsString('/actor-runs/run1/resurrect', $uri);
         self::assertStringContainsString('build=beta', $uri);
         self::assertStringContainsString('memory=1024', $uri);
+    }
+
+    public function testRunTimeoutSecsIsSentAsTheTimeoutQueryParameter(): void
+    {
+        $transport = (new MockTransport())
+            ->queueResponse(200, Json::encode(['data' => ['id' => 'r']]))
+            ->queueResponse(200, Json::encode(['data' => ['id' => 'r']]))
+            ->queueResponse(200, Json::encode(['data' => ['id' => 'r']]));
+        $client = $this->client($transport);
+
+        $client->actor('me~a')->start(null, new ActorStartOptions(runTimeoutSecs: 120));
+        $client->task('t1')->start(null, new TaskStartOptions(runTimeoutSecs: 0));
+        $client->run('run1')->resurrect(new RunResurrectOptions(runTimeoutSecs: 45));
+
+        $queries = array_map(static fn ($request): string => $request->getUri()->getQuery(), $transport->received);
+        self::assertSame(['timeout=120', 'timeout=0', 'timeout=45'], $queries);
+    }
+
+    public function testDeprecatedTimeoutSecsIsStillSentAsTheRunTimeoutAndLosesToRunTimeoutSecs(): void
+    {
+        $transport = new MockTransport();
+        for ($i = 0; $i < 6; $i++) {
+            $transport->queueResponse(200, Json::encode(['data' => ['id' => 'r']]));
+        }
+        $client = $this->client($transport);
+
+        $client->actor('me~a')->start(null, new ActorStartOptions(timeoutSecs: 30));
+        $client->actor('me~a')->start(null, new ActorStartOptions(timeoutSecs: 30, runTimeoutSecs: 90));
+        $client->task('t1')->start(null, new TaskStartOptions(timeoutSecs: 31));
+        $client->task('t1')->start(null, new TaskStartOptions(timeoutSecs: 31, runTimeoutSecs: 91));
+        $client->run('run1')->resurrect(new RunResurrectOptions(timeoutSecs: 32));
+        $client->run('run1')->resurrect(new RunResurrectOptions(timeoutSecs: 32, runTimeoutSecs: 92));
+
+        $queries = array_map(static fn ($request): string => $request->getUri()->getQuery(), $transport->received);
+        self::assertSame(['timeout=30', 'timeout=90', 'timeout=31', 'timeout=91', 'timeout=32', 'timeout=92'], $queries);
     }
 
     public function testRebootPostsToRebootPath(): void

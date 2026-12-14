@@ -9,6 +9,7 @@ use Apify\Client\Internal\QueryParams;
 use Apify\Client\Internal\ResourceContext;
 use Apify\Client\Internal\TimeoutTiers;
 use Apify\Client\Model\Schedule;
+use Apify\Client\Model\ScheduleLogEntry;
 
 /** A client for a specific schedule ({@code /v2/schedules/{scheduleId}}). */
 final class ScheduleClient
@@ -45,16 +46,17 @@ final class ScheduleClient
     }
 
     /**
-     * Fetches the invocation log of the schedule: one entry per invocation, with {@code message}, {@code level}
-     * and {@code createdAt}. A schedule that has not run has an empty log. A 404 is always thrown.
+     * Fetches the invocation log of the schedule: one entry per invocation. A schedule that has not run has an
+     * empty log. A 404 is always thrown.
      *
-     * @return list<array<string,mixed>>
+     * @return list<ScheduleLogEntry>
      */
     public function getLog(int|float|string|null $timeoutSecs = null): array
     {
         $entries = $this->ctx->getResourceRequired('log', new QueryParams(), $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_MEDIUM));
-        /** @var list<array<string,mixed>> $log */
-        $log = is_array($entries) ? array_values($entries) : [];
-        return $log;
+        return array_map(
+            static fn ($entry) => new ScheduleLogEntry(is_array($entry) ? $entry : []),
+            is_array($entries) ? array_values($entries) : []
+        );
     }
 }

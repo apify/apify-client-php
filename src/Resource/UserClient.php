@@ -65,7 +65,10 @@ final class UserClient
     /**
      * Updates the user's resource limits.
      *
-     * @param mixed $newLimits any JSON-serializable limits object
+     * @param mixed $newLimits a JSON-serializable object with any of these fields:
+     *                         {@code maxMonthlyUsageUsd}, the hard limit on the monthly platform usage in USD, and
+     *                         {@code dataRetentionDays}, the number of days after which unnamed storages and Actor
+     *                         runs are deleted. See https://docs.apify.com/storage#data-retention.
      */
     public function updateLimits(mixed $newLimits, int|float|string|null $timeoutSecs = null): void
     {

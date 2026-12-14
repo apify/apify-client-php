@@ -98,6 +98,13 @@ kept as received.
 
 The `uiState` field in `toArray()` is `null` after an API update changes the cron expression or timezone.
 
+### `ScheduleLogEntry`
+| Getter | Description |
+|---|---|
+| `getMessage(): ?string` | The message of the entry. |
+| `getLevel(): ?string` | The level of the entry, such as `INFO` or `ERROR`. |
+| `getCreatedAt(): ?string` | ISO-8601 creation timestamp. |
+
 ### `Webhook`
 | Getter | Description |
 |---|---|

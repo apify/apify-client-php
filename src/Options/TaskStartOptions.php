@@ -20,7 +20,11 @@ final class TaskStartOptions
         public readonly ?string $build = null,
         /** Memory in megabytes allocated for the run. */
         public readonly ?int $memoryMbytes = null,
-        /** Timeout for the run in seconds (0 means no timeout). */
+        /**
+         * Timeout for the run in seconds (0 means no timeout).
+         *
+         * @deprecated use {@see $runTimeoutSecs}, which wins when both are set.
+         */
         public readonly ?int $timeoutSecs = null,
         /** Maximum seconds to wait server-side for the run to finish (max 60). */
         public readonly ?int $waitForFinish = null,
@@ -33,6 +37,8 @@ final class TaskStartOptions
         public readonly ?array $webhooks = null,
         /** Retries the start while the account lacks resources. See {@see ActorStartOptions::$waitForResources}. */
         public readonly bool|int|null $waitForResources = null,
+        /** Timeout for the run in seconds (0 means no timeout). If neither this nor {@see $timeoutSecs} is set, the default timeout of the task applies. */
+        public readonly ?int $runTimeoutSecs = null,
     ) {
     }
 
@@ -41,7 +47,7 @@ final class TaskStartOptions
     {
         $q->addString('build', $this->build)
             ->addInt('memory', $this->memoryMbytes)
-            ->addInt('timeout', $this->timeoutSecs)
+            ->addInt('timeout', $this->runTimeoutSecs ?? $this->timeoutSecs)
             ->addInt('waitForFinish', $this->waitForFinish)
             ->addInt('maxItems', $this->maxItems)
             ->addFloat('maxTotalChargeUsd', $this->maxTotalChargeUsd)
