@@ -155,7 +155,7 @@ For `actor()->start()` / `actor()->call()`.
 | `forcePermissionLevel` | `?string` | Override the Actor's permission level (`LIMITED_PERMISSIONS`/`FULL_PERMISSIONS`). |
 | `webhooks` | `array\|null` | Ad-hoc webhooks to attach to the run (base64-encoded before sending). |
 | `waitForResources` | `bool\|int\|null` | Retry the start every 10s while the account lacks resources for the run (`true` = retry until it starts, `int` = stop after that many seconds). |
-| `runTimeoutSecs` | `?int` | Run timeout in seconds (`0` means no timeout). Wins over the deprecated `timeoutSecs`. |
+| `runTimeoutSecs` | `?int` | Run timeout in seconds (`0` means no timeout). Wins over the deprecated `timeoutSecs`. If neither is set, the default timeout applies. |
 
 ### `TaskStartOptions`
 For `task()->start()` / `task()->call()`. Same fields as `ActorStartOptions` except it has no
@@ -186,7 +186,7 @@ For `run()->resurrect()`.
 | `maxItems` | `?int` | Max dataset items to charge (pay-per-result Actors). |
 | `maxTotalChargeUsd` | `?float` | Max total charge in USD (pay-per-event Actors). |
 | `restartOnError` | `?bool` | Restart the run if it fails. |
-| `runTimeoutSecs` | `?int` | Run timeout in seconds. By default the run keeps the timeout of the run being resurrected. Wins over the deprecated `timeoutSecs`. |
+| `runTimeoutSecs` | `?int` | Run timeout in seconds. Wins over the deprecated `timeoutSecs`. If neither is set, the run keeps the timeout of the run being resurrected. |
 
 ### `RunChargeOptions`
 For `run()->charge()` (pay-per-event Actors). `eventName` is **required**.

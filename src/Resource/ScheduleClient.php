@@ -54,15 +54,9 @@ final class ScheduleClient
     public function getLog(int|float|string|null $timeoutSecs = null): array
     {
         $entries = $this->ctx->getResourceRequired('log', new QueryParams(), $this->ctx->resolveTimeout($timeoutSecs, TimeoutTiers::TIER_MEDIUM));
-        if (!is_array($entries)) {
-            return [];
-        }
-        $log = [];
-        foreach ($entries as $entry) {
-            if (is_array($entry)) {
-                $log[] = new ScheduleLogEntry($entry);
-            }
-        }
-        return $log;
+        return array_map(
+            static fn ($entry) => new ScheduleLogEntry(is_array($entry) ? $entry : []),
+            is_array($entries) ? array_values($entries) : []
+        );
     }
 }

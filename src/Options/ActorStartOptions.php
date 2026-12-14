@@ -54,7 +54,7 @@ final class ActorStartOptions
          * so {@code true} retries it forever.
          */
         public readonly bool|int|null $waitForResources = null,
-        /** Timeout for the run in seconds (0 means no timeout). If not set, the default timeout of the Actor applies. */
+        /** Timeout for the run in seconds (0 means no timeout). If neither this nor {@see $timeoutSecs} is set, the default timeout of the Actor applies. */
         public readonly ?int $runTimeoutSecs = null,
     ) {
     }

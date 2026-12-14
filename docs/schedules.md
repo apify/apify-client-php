@@ -26,7 +26,7 @@ foreach ($client->schedules()->iterate(new ListOptions(), 50) as $s) {
 
 - `get(): ?Schedule`, `update(mixed $newFields): Schedule`, `delete(): void`
 - `getLog(): list<ScheduleLogEntry>`: the invocation log, one entry per invocation, with `getMessage()`,
-  `getLevel()` and `getCreatedAt()`. It is empty if the schedule has not run. Throws if the schedule does not exist.
+  `getLevel()`, and `getCreatedAt()`. It is empty if the schedule has not run. Throws if the schedule does not exist.
 
 ```php
 $updated = $client->schedule('SCHEDULE_ID')->update(['cronExpression' => '0 12 * * *']);

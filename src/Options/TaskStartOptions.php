@@ -37,7 +37,7 @@ final class TaskStartOptions
         public readonly ?array $webhooks = null,
         /** Retries the start while the account lacks resources. See {@see ActorStartOptions::$waitForResources}. */
         public readonly bool|int|null $waitForResources = null,
-        /** Timeout for the run in seconds (0 means no timeout). If not set, the default timeout of the task applies. */
+        /** Timeout for the run in seconds (0 means no timeout). If neither this nor {@see $timeoutSecs} is set, the default timeout of the task applies. */
         public readonly ?int $runTimeoutSecs = null,
     ) {
     }

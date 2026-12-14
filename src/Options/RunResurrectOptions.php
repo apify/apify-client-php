@@ -26,7 +26,7 @@ final class RunResurrectOptions
         public readonly ?float $maxTotalChargeUsd = null,
         /** If {@code true}, restart the run if it fails. */
         public readonly ?bool $restartOnError = null,
-        /** The run timeout in seconds. By default the run keeps the timeout of the run being resurrected. */
+        /** The run timeout in seconds. If neither this nor {@see $timeoutSecs} is set, the run keeps the timeout of the run being resurrected. */
         public readonly ?int $runTimeoutSecs = null,
     ) {
     }
