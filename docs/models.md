@@ -32,9 +32,9 @@ kept as received.
 | `getTitle(): ?string` | Human-readable title. |
 | `getDescription(): ?string` | Free-text description. |
 | `isPublic(): ?bool` | Whether the Actor is public. |
-| `isListed(): ?bool` | Whether the Actor is listed in Apify Store, or `null` while the listing is pending. |
-| `getListedAt(): ?string` | ISO-8601 timestamp of the last listing in Apify Store. Delisting does not clear it. |
-| `getDelistedAt(): ?string` | ISO-8601 timestamp of the last delisting from Apify Store. Listing again does not clear it. |
+| `isListed(): ?bool` | Whether the Actor is listed in Apify Store. `null` while the listing is pending or when the response omits the field, as in `actors()->list()`. |
+| `getListedAt(): ?string` | ISO-8601 timestamp of the last listing in Apify Store, `null` if never listed. Delisting does not clear it. |
+| `getDelistedAt(): ?string` | ISO-8601 timestamp of the last delisting from Apify Store, `null` if never delisted. Listing again does not clear it. |
 | `getStandbyUrl(): ?string` | URL for sending requests to the Server Actor, or `null` if it has no server interface. |
 | `getCreatedAt(): ?string` | ISO-8601 creation timestamp. |
 | `getModifiedAt(): ?string` | ISO-8601 last-modification timestamp. |

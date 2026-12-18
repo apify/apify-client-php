@@ -2,7 +2,7 @@
 
 ## 0.17.0
 
-- Synced with Apify OpenAPI spec `v2-2026-12-17T150442Z`: the specification gained the Actor listing state and clearer descriptions of deprecated fields, tiered prices, and the rate limit response.
+- Synced with Apify OpenAPI spec `v2-2026-12-17T150442Z`.
 - Added `isListed()`, `getListedAt()`, and `getDelistedAt()` to `Actor` (apify/apify-client-js#1296).
 
 ## 0.16.0

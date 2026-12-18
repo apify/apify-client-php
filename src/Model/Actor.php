@@ -49,19 +49,22 @@ final class Actor extends ApifyResource
         return $this->getBool('isPublic');
     }
 
-    /** Whether the Actor is listed in Apify Store, or {@code null} while the listing is pending. */
+    /**
+     * Whether the Actor is listed in Apify Store. It is {@code null} while the listing is pending and when the response
+     * does not include the field, as in the items of {@code actors()->list()}.
+     */
     public function isListed(): ?bool
     {
         return $this->getBool('isListed');
     }
 
-    /** When the Actor was last listed in Apify Store (ISO-8601 string). Delisting the Actor does not clear it. */
+    /** When the Actor was last listed in Apify Store (ISO-8601 string), or {@code null} if it never was. Delisting the Actor does not clear it. */
     public function getListedAt(): ?string
     {
         return $this->getString('listedAt');
     }
 
-    /** When the Actor was last delisted from Apify Store (ISO-8601 string). Listing the Actor again does not clear it. */
+    /** When the Actor was last delisted from Apify Store (ISO-8601 string), or {@code null} if it never was. Listing the Actor again does not clear it. */
     public function getDelistedAt(): ?string
     {
         return $this->getString('delistedAt');
