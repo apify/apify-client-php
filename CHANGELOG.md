@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0
+
+- Synced with Apify OpenAPI spec `v2-2026-12-17T150442Z`.
+- Added `isListed()`, `getListedAt()`, and `getDelistedAt()` to `Actor` (apify/apify-client-js#1296).
+
 ## 0.16.0
 
 - Synced with Apify OpenAPI spec `v2-2026-12-11T143942Z`: the `dataRetentionDays` description changed.
