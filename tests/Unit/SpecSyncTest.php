@@ -298,4 +298,21 @@ final class SpecSyncTest extends TestCase
         self::assertNull($actor->isListed());
         self::assertNull($actor->getListedAt());
     }
+
+    public function testDelistedActorReportsBothListingTimestamps(): void
+    {
+        $transport = (new MockTransport())->queueResponse(200, Json::encode(['data' => [
+            'id' => 'a1',
+            'isListed' => false,
+            'listedAt' => '2026-03-02T10:15:00.000Z',
+            'delistedAt' => '2026-04-05T08:00:00.000Z',
+        ]]));
+
+        $actor = $this->client($transport)->actor('a1')->get();
+
+        self::assertNotNull($actor);
+        self::assertFalse($actor->isListed());
+        self::assertSame('2026-03-02T10:15:00.000Z', $actor->getListedAt());
+        self::assertSame('2026-04-05T08:00:00.000Z', $actor->getDelistedAt());
+    }
 }
