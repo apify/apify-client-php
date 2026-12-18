@@ -270,4 +270,32 @@ final class SpecSyncTest extends TestCase
         self::assertNotNull($actor);
         self::assertNull($actor->getStandbyUrl());
     }
+
+    public function testActorListingStateIsReadAsReceived(): void
+    {
+        $transport = (new MockTransport())->queueResponse(200, Json::encode(['data' => [
+            'id' => 'a1',
+            'isListed' => true,
+            'listedAt' => '2026-03-02T10:15:00.000Z',
+            'delistedAt' => null,
+        ]]));
+
+        $actor = $this->client($transport)->actor('a1')->get();
+
+        self::assertNotNull($actor);
+        self::assertTrue($actor->isListed());
+        self::assertSame('2026-03-02T10:15:00.000Z', $actor->getListedAt());
+        self::assertNull($actor->getDelistedAt());
+    }
+
+    public function testActorListingStateIsNullWhileTheListingIsPending(): void
+    {
+        $transport = (new MockTransport())->queueResponse(200, Json::encode(['data' => ['id' => 'a1', 'isListed' => null]]));
+
+        $actor = $this->client($transport)->actor('a1')->get();
+
+        self::assertNotNull($actor);
+        self::assertNull($actor->isListed());
+        self::assertNull($actor->getListedAt());
+    }
 }
