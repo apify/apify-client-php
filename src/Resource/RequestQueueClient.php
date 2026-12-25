@@ -517,8 +517,9 @@ final class RequestQueueClient
     }
 
     /**
-     * Lazily yields the pages of the queue's requests, one {@see RequestQueueRequestsPage} per API call. The reference
-     * client's {@code paginateRequests()} yields pages the same way; see {@see self::paginateRequests()} for single requests.
+     * Lazily yields the pages of the queue's requests, one {@see RequestQueueRequestsPage} per API call. The
+     * {@code paginateRequests()} of apify-client-js yields pages the same way; see {@see self::paginateRequests()} for
+     * single requests.
      *
      * The options are the same as for {@see self::paginateRequests()}.
      *

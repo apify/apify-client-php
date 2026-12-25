@@ -4,7 +4,7 @@
 
 - Synced with Apify OpenAPI spec `v2-2026-12-18T135643Z`.
 - Added `isListed()`, `getListedAt()`, and `getDelistedAt()` to `Actor` (apify/apify-client-js#1296).
-- Added `paginateRequestPages()` to `RequestQueueClient`, which yields one page of requests per API call, as `paginateRequests()` does in the reference client.
+- Added `paginateRequestPages()` to `RequestQueueClient`, which yields one page of requests per API call, as `paginateRequests()` does in apify-client-js.
 - Fixed the `RunListOptions` docs: `startedAfter` and `startedBefore` apply to all runs and Actor runs, not task runs.
 
 ## 0.16.0

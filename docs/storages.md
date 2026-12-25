@@ -107,7 +107,7 @@ Single — `$client->requestQueue($id)`:
 - `batchDeleteRequests(array $requests): BatchDeleteResult`: `$requests` is a `list<RequestQueueRequest>` of 1 to 25 entries, each identified by `setId()` or `setUniqueKey()`. Throws `InvalidArgumentException` for an empty list, more than 25 entries, or an entry without an id and a uniqueKey. Larger input is rejected instead of split, since a delete can be repeated.
 - `listRequests(?ListRequestsOptions $options = null): RequestQueueRequestsPage`
 - `paginateRequests(?PaginateRequestsOptions $options = null): iterable`: lazily yields the `RequestQueueRequest`s, following the cursor pages. See the options below.
-- `paginateRequestPages(?PaginateRequestsOptions $options = null): iterable`: lazily yields one `RequestQueueRequestsPage` per API call, following the cursor pages, like `paginateRequests()` in the reference client.
+- `paginateRequestPages(?PaginateRequestsOptions $options = null): iterable`: lazily yields one `RequestQueueRequestsPage` per API call, following the cursor pages, like `paginateRequests()` in apify-client-js.
 - `listAndLockHead(int $lockSecs, ?int $limit = null): LockedRequestQueueHead`: returns up to `$limit` requests and locks them for `$lockSecs` seconds.
 - `prolongRequestLock(string $id, int $lockSecs, bool $forefront = false): RequestLockInfo`: extends the lock of a request by `$lockSecs`. With `$forefront`, the request moves to the front when the lock expires.
 - `deleteRequestLock(string $id, bool $forefront = false): void`: releases the lock of a request. With `$forefront`, it moves to the front of the queue.
