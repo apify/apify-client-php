@@ -59,7 +59,7 @@ final class Actor extends ApifyResource
     }
 
     /**
-     * When the Actor was last listed in Apify Store (ISO-8601 string). It is {@code null} if the Actor never was listed
+     * When the Actor was last listed in Apify Store (ISO-8601 string). It is {@code null} if the Actor was never listed
      * and when the response does not include the field, as in the items of {@code actors()->list()}. Delisting the
      * Actor does not clear it.
      */
@@ -69,7 +69,7 @@ final class Actor extends ApifyResource
     }
 
     /**
-     * When the Actor was last delisted from Apify Store (ISO-8601 string). It is {@code null} if the Actor never was
+     * When the Actor was last delisted from Apify Store (ISO-8601 string). It is {@code null} if the Actor was never
      * delisted and when the response does not include the field, as in the items of {@code actors()->list()}. Listing
      * the Actor again does not clear it.
      */

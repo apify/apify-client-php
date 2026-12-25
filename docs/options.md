@@ -71,8 +71,8 @@ Extra filters for `runs()->list()`, combined with a `ListOptions`.
 | Field | Type | Description |
 |---|---|---|
 | `status` | `list<string>\|null` | Filter by one or more run statuses (e.g. `SUCCEEDED`, `RUNNING`); sent comma-separated. |
-| `startedAfter` | `?string` | Only runs started after this ISO-8601 timestamp. |
-| `startedBefore` | `?string` | Only runs started before this ISO-8601 timestamp. |
+| `startedAfter` | `?string` | Only runs started after this ISO-8601 timestamp. Honored by `runs()` and `actor($id)->runs()`. |
+| `startedBefore` | `?string` | Only runs started before this ISO-8601 timestamp. Honored by `runs()` and `actor($id)->runs()`. |
 | `deployment` | `list<string>\|null` | Only Server Actor runs of these deployments (`SINGLE_TENANT`, `MULTI_TENANT_FREE_USERS`, `MULTI_TENANT_PAYING_USERS`, `MULTI_TENANT_OWNER_PAID`); sent comma-separated. The API requires `status` to hold only non-terminal statuses (`READY`, `RUNNING`, `TIMING-OUT`, `ABORTING`) when it is used. Honored by `runs()` and `actor($id)->runs()`. |
 
 ### `StoreListOptions`
@@ -302,7 +302,7 @@ For `requestQueue()->listRequests()`.
 | `filter` | `list<string>\|null` | Restrict to `locked` and/or `pending` requests. |
 
 ### `PaginateRequestsOptions`
-For `requestQueue()->paginateRequests()` (lazy iteration across pages).
+For `requestQueue()->paginateRequests()` and `requestQueue()->paginateRequestPages()` (lazy iteration across pages).
 | Field | Type | Description |
 |---|---|---|
 | `limit` | `?int` | Maximum total number of requests to iterate across all pages (`null` for no bound). |

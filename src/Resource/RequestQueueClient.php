@@ -509,6 +509,23 @@ final class RequestQueueClient
      */
     public function paginateRequests(?PaginateRequestsOptions $options = null, int|float|string|null $timeoutSecs = null): Generator
     {
+        foreach ($this->paginateRequestPages($options, $timeoutSecs) as $page) {
+            foreach ($page->getItems() as $item) {
+                yield $item;
+            }
+        }
+    }
+
+    /**
+     * Lazily yields the pages of the queue's requests, one {@see RequestQueueRequestsPage} per API call. The reference
+     * client's {@code paginateRequests()} yields pages the same way; see {@see self::paginateRequests()} for single requests.
+     *
+     * The options are the same as for {@see self::paginateRequests()}.
+     *
+     * @return Generator<int,RequestQueueRequestsPage>
+     */
+    public function paginateRequestPages(?PaginateRequestsOptions $options = null, int|float|string|null $timeoutSecs = null): Generator
+    {
         $options ??= new PaginateRequestsOptions();
         $options->validate();
 
@@ -533,9 +550,7 @@ final class RequestQueueClient
             if ($items === []) {
                 return;
             }
-            foreach ($items as $item) {
-                yield $item;
-            }
+            yield $page;
             $iterated += count($items);
 
             $nextCursor = $page->getNextCursor();

@@ -337,6 +337,20 @@ final class IterationTest extends TestCase
         self::assertStringNotContainsString('limit=0', (string) $transport->received[0]->getUri());
     }
 
+    public function testPaginateRequestPagesYieldsOnePagePerCall(): void
+    {
+        $transport = (new MockTransport())
+            ->queueResponse(200, self::requestsPage('cursor2', 'r1', 'r2'))
+            ->queueResponse(200, self::requestsPage(null, 'r3'));
+        $pages = [];
+        foreach ($this->client($transport)->requestQueue('rq')->paginateRequestPages(new PaginateRequestsOptions(maxPageLimit: 2)) as $page) {
+            $pages[] = array_map(static fn ($r) => $r->getId(), $page->getItems());
+        }
+        self::assertSame([['r1', 'r2'], ['r3']], $pages);
+        self::assertSame(2, $transport->callCount());
+        self::assertStringContainsString('cursor=cursor2', (string) $transport->received[1]->getUri());
+    }
+
     private static function keysPage(bool $isTruncated, ?string $nextKey, string ...$keys): string
     {
         return Json::encode(['data' => [
