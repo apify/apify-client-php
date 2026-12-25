@@ -107,13 +107,14 @@ Single — `$client->requestQueue($id)`:
 - `batchDeleteRequests(array $requests): BatchDeleteResult`: `$requests` is a `list<RequestQueueRequest>` of 1 to 25 entries, each identified by `setId()` or `setUniqueKey()`. Throws `InvalidArgumentException` for an empty list, more than 25 entries, or an entry without an id and a uniqueKey. Larger input is rejected instead of split, since a delete can be repeated.
 - `listRequests(?ListRequestsOptions $options = null): RequestQueueRequestsPage`
 - `paginateRequests(?PaginateRequestsOptions $options = null): iterable`: lazily yields the `RequestQueueRequest`s, following the cursor pages. See the options below.
+- `paginateRequestPages(?PaginateRequestsOptions $options = null): iterable`: lazily yields one `RequestQueueRequestsPage` per API call, following the cursor pages, like `paginateRequests()` in apify-client-js.
 - `listAndLockHead(int $lockSecs, ?int $limit = null): LockedRequestQueueHead`: returns up to `$limit` requests and locks them for `$lockSecs` seconds.
 - `prolongRequestLock(string $id, int $lockSecs, bool $forefront = false): RequestLockInfo`: extends the lock of a request by `$lockSecs`. With `$forefront`, the request moves to the front when the lock expires.
 - `deleteRequestLock(string $id, bool $forefront = false): void`: releases the lock of a request. With `$forefront`, it moves to the front of the queue.
 - `unlockRequests(): UnlockRequestsResult`: releases all locks that the client holds on the queue.
 - `withClientKey(string $clientKey): RequestQueueClient`
 
-`paginateRequests()` accepts a `PaginateRequestsOptions` with `limit` (total across all pages),
+`paginateRequests()` and `paginateRequestPages()` accept a `PaginateRequestsOptions` with `limit` (total across all pages),
 `maxPageLimit` (page size), `exclusiveStartId`/`cursor` (starting point), and `filter`
 (`locked`/`pending`).
 
@@ -122,5 +123,9 @@ $queue = $client->requestQueues()->getOrCreate('my-queue');
 $client->requestQueue($queue->getId())->addRequest(new RequestQueueRequest('https://example.com', 'example'));
 foreach ($client->requestQueue($queue->getId())->paginateRequests(new PaginateRequestsOptions(maxPageLimit: 100)) as $request) {
     echo $request->getUrl() . PHP_EOL;
+}
+
+foreach ($client->requestQueue($queue->getId())->paginateRequestPages(new PaginateRequestsOptions(maxPageLimit: 100)) as $page) {
+    echo count($page->getItems()) . ' requests, next cursor: ' . ($page->getNextCursor() ?? 'none') . PHP_EOL;
 }
 ```

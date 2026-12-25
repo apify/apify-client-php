@@ -108,6 +108,31 @@ final class RequestQueueIntegrationTest extends IntegrationTestCase
         }
     }
 
+    public function testRequestQueuePaginateRequestPages(): void
+    {
+        $client = $this->requireClient();
+        $rq = $client->requestQueues()->getOrCreate(self::uniqueName('rq-pages'));
+        try {
+            $queue = $client->requestQueue((string) $rq->getId());
+            $total = 5;
+            for ($i = 0; $i < $total; $i++) {
+                $url = 'https://example.com/pages/' . $i;
+                $queue->addRequest(new RequestQueueRequest($url, $url));
+            }
+            $pages = 0;
+            $seen = 0;
+            foreach ($queue->paginateRequestPages(new PaginateRequestsOptions(maxPageLimit: 2)) as $page) {
+                $pages++;
+                self::assertLessThanOrEqual(2, count($page->getItems()));
+                $seen += count($page->getItems());
+            }
+            self::assertSame($total, $seen);
+            self::assertGreaterThanOrEqual(3, $pages);
+        } finally {
+            $client->requestQueue((string) $rq->getId())->delete();
+        }
+    }
+
     public function testRequestQueueBatchAddRequests(): void
     {
         $client = $this->requireClient();

@@ -6,7 +6,10 @@ namespace Apify\Client\Options;
 
 use InvalidArgumentException;
 
-/** Options for {@see \Apify\Client\Resource\RequestQueueClient::paginateRequests()}. */
+/**
+ * Options for {@see \Apify\Client\Resource\RequestQueueClient::paginateRequests()} and
+ * {@see \Apify\Client\Resource\RequestQueueClient::paginateRequestPages()}.
+ */
 final class PaginateRequestsOptions
 {
     /** The default maximum number of requests per page. */

@@ -6,7 +6,7 @@ namespace Apify\Client\Options;
 
 use Apify\Client\Internal\QueryParams;
 
-/** Filters for listing runs. {@code startedAfter} and {@code startedBefore} work only for Actor and task runs. */
+/** Filters for listing runs. {@code startedAfter} and {@code startedBefore} work for all runs and Actor runs, not for task runs. */
 final class RunListOptions
 {
     /**
