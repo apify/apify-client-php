@@ -2,7 +2,7 @@
 
 ## 0.17.0
 
-- Synced with Apify OpenAPI spec `v2-2026-12-17T150442Z`.
+- Synced with Apify OpenAPI spec `v2-2026-12-18T135643Z`.
 - Added `isListed()`, `getListedAt()`, and `getDelistedAt()` to `Actor` (apify/apify-client-js#1296).
 
 ## 0.16.0
